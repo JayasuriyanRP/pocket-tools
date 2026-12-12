@@ -4,6 +4,15 @@ export function formatBytes(bytes: number) {
   return `${(bytes / 1024 ** 2).toFixed(1)} MB`;
 }
 
+export function download(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = name;
+  anchor.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
 export function parsePages(value: string, count: number) {
   if (!value.trim()) throw new Error("Enter page numbers, for example 1, 3-5.");
   const pages = new Set<number>();

@@ -22,6 +22,16 @@ Trim start/end times are in seconds and must be within the input duration. Trimm
 
 Background removal is optimized for people and portraits. It uses a pinned [ORMBG ONNX model](https://huggingface.co/onnx-community/ormbg-ONNX) (Apache-2.0), [Transformers.js](https://github.com/huggingface/transformers.js) (Apache-2.0), and [ONNX Runtime](https://github.com/microsoft/onnxruntime) (MIT). The model is approximately 44 MB; the inference runtime downloads separately. Browser caching avoids repeated model downloads when available. Images are limited to 20 MB and 4096 pixels per side. Inference runs in a cancellable, single-threaded worker without cross-origin isolation. Model predictions can miss fine hair, translucent objects, or busy backgrounds; no perfect-result guarantee is made.
 
+## My Day
+
+Open **My Day** from the sidebar or visit `https://jayasuriyanrp.github.io/pocket-tools/#my-day`. Each calendar date has its own tasks with priorities, completion progress, top goal, notes, mood, and original motivational quote.
+
+Edits save automatically to this browser's local storage on this device. Reopening the page in the same browser and profile restores your data. There is no account, upload, or cloud sync. Private browsing, clearing site data, or changing browser/profile can remove or hide your planner. Export JSON backups regularly.
+
+JSON import validates the backup format and asks for confirmation before replacing all saved days. Unsupported or corrupt data is rejected without overwriting stored data. If storage is blocked or full, changes stay in memory and a visible warning asks you to export before leaving. Backups are limited to 10 MB; each day supports up to 200 tasks, a 400-character goal, and 10,000-character notes.
+
+If another tab changes or clears planner storage, editing pauses without discarding this view. Export it if needed, then reload to use the latest saved data.
+
 ## Development
 
 Requires Node.js 24 and npm.

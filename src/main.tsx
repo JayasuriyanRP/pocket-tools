@@ -1,13 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Archive, ArrowDownToLine, ArrowRight, AudioLines, Binary, Braces, Check, ChevronRight, Crop, FileImage, FileText, Github, Heart, Image, Layers, Link, Maximize, Menu, Minimize2, QrCode, RotateCw, Search, ShieldCheck, Sparkles, Split, Star, Type, Upload, Video, X, Zap } from 'lucide-react';
+import { Archive, ArrowDownToLine, ArrowRight, AudioLines, Binary, Braces, CalendarCheck, Check, ChevronRight, Crop, FileImage, FileText, Github, Heart, Image, Layers, Link, Maximize, Menu, Minimize2, QrCode, RotateCw, Search, ShieldCheck, Sparkles, Split, Star, Type, Upload, Video, X, Zap } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { categories, tools } from './catalog.ts';
 import type { Tool } from './catalog.ts';
-import { formatBytes, transformText } from './utils.ts';
+import { download, formatBytes, transformText } from './utils.ts';
 import { defaultOptions, generateQRCode, processFiles } from './processing.ts';
 import type { Options, OutputFile } from './processing.ts';
 import { ExtendedOptions, TextOperation } from './tool-options.tsx';
+import { MyDay } from './my-day.tsx';
 import './styles.css';
 
 const icons: Record<string, LucideIcon> = { compress: Minimize2, resize: Maximize, image: Image, merge: Layers, split: Split, pdf: FileImage, video: Video, audio: AudioLines, text: Type, code: Braces, binary: Binary, link: Link, crop: Crop, rotate: RotateCw, qr: QrCode, archive: Archive, sparkles: Sparkles };
@@ -21,15 +22,6 @@ function getFavorites(): { values: string[]; error: string } {
   } catch {
     return { values: [], error: 'Saved favorites are unavailable. You can still use every tool.' };
   }
-}
-
-function download(blob: Blob, name: string) {
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement('a');
-  anchor.href = url;
-  anchor.download = name;
-  anchor.click();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 
 function ImagePreview({ blob, name }: { blob: Blob; name: string }) {
@@ -165,6 +157,7 @@ function ToolDialog({ tool, close }: { tool: Tool; close: () => void }) {
 }
 
 function App() {
+  const [myDay, setMyDay] = useState(() => window.location.hash === '#my-day');
   const [category, setCategory] = useState('All tools');
   const [search, setSearch] = useState('');
   const [favoriteOnly, setFavoriteOnly] = useState(false);
@@ -173,6 +166,14 @@ function App() {
   const [storageError, setStorageError] = useState(initial.error);
   const [active, setActive] = useState<Tool | null>(null);
   const [mobileMenu, setMobileMenu] = useState(false);
+  useEffect(() => {
+    function navigate() {
+      setMyDay(window.location.hash === '#my-day');
+      setMobileMenu(false);
+    }
+    window.addEventListener('hashchange', navigate);
+    return () => window.removeEventListener('hashchange', navigate);
+  }, []);
   const shown = tools.filter(tool => (category === 'All tools' || tool.category === category) && (!favoriteOnly || favorites.includes(tool.id)) && `${tool.name} ${tool.description} ${tool.category}`.toLowerCase().includes(search.toLowerCase()));
 
   function toggleFavorite(id: string) {
@@ -182,21 +183,24 @@ function App() {
     catch { setStorageError('Favorites work for this visit, but your browser could not save them.'); }
   }
 
-  function selectCategory(value: string) { setCategory(value); setFavoriteOnly(false); setMobileMenu(false); }
+  function selectCategory(value: string) { setCategory(value); setFavoriteOnly(false); setMobileMenu(false); setMyDay(false); if (window.location.hash) window.location.hash = ''; }
 
   return <div className="app-shell">
     <aside className={`sidebar ${mobileMenu ? 'mobile-open' : ''}`}>
       <a className="brand" href="./"><span className="brand-icon"><Layers size={22}/></span>Pocket<span className="brand-light">Tools</span><span className="brand-dot">.</span></a>
       <div className="workspace-label">YOUR EVERYDAY TOOLKIT</div>
-      <nav aria-label="Tool categories">{categories.map((value, index) => { const Icon = categoryIcons[index]; return <button key={value} className={`nav-item ${category === value && !favoriteOnly ? 'selected' : ''}`} onClick={() => selectCategory(value)}><Icon size={19}/><span>{value}</span><small>{value === 'All tools' ? tools.length : tools.filter(tool => tool.category === value).length}</small></button>; })}</nav>
+      <button className={`nav-item ${myDay ? 'selected' : ''}`} onClick={() => { window.location.hash = 'my-day'; setMyDay(true); setMobileMenu(false); }}><CalendarCheck size={19}/><span>My Day</span></button>
+      <nav aria-label="Tool categories">{categories.map((value, index) => { const Icon = categoryIcons[index]; return <button key={value} className={`nav-item ${category === value && !favoriteOnly && !myDay ? 'selected' : ''}`} onClick={() => selectCategory(value)}><Icon size={19}/><span>{value}</span><small>{value === 'All tools' ? tools.length : tools.filter(tool => tool.category === value).length}</small></button>; })}</nav>
       <div className="nav-divider"/>
-      <button className={`nav-item ${favoriteOnly ? 'selected' : ''}`} onClick={() => { setFavoriteOnly(true); setCategory('All tools'); setMobileMenu(false); }}><Star size={19}/><span>My favorites</span><small>{favorites.length}</small></button>
+      <button className={`nav-item ${favoriteOnly && !myDay ? 'selected' : ''}`} onClick={() => { selectCategory('All tools'); setFavoriteOnly(true); }}><Star size={19}/><span>My favorites</span><small>{favorites.length}</small></button>
       <div className="sidebar-note"><span className="privacy-icon"><ShieldCheck size={24}/></span><h3>Your files. Your business.</h3><p>Everything happens in your browser. Nothing gets uploaded.</p><span className="local-status"><i/> 100% local processing</span></div>
       <a className="github-link" href="https://github.com/JayasuriyanRP/pocket-tools" target="_blank" rel="noreferrer"><Github size={17}/> Open source on GitHub <ArrowRight size={15}/></a>
     </aside>
     <div className="main-shell">
-      <header className="topbar"><button className="icon-button mobile-toggle" aria-label="Toggle navigation" aria-expanded={mobileMenu} onClick={() => setMobileMenu(!mobileMenu)}><Menu/></button><div className="breadcrumb">Your workspace <ChevronRight size={14}/><strong>{favoriteOnly ? 'My favorites' : category}</strong></div><span className="free-badge"><span/> Free. No sign-up. No catch.</span></header>
+      <header className="topbar"><button className="icon-button mobile-toggle" aria-label="Toggle navigation" aria-expanded={mobileMenu} onClick={() => setMobileMenu(!mobileMenu)}><Menu/></button><div className="breadcrumb">Your workspace <ChevronRight size={14}/><strong>{myDay ? 'My Day' : favoriteOnly ? 'My favorites' : category}</strong></div><span className="free-badge"><span/> Free. No sign-up. No catch.</span></header>
       <main>
+        <div hidden={!myDay}><MyDay/></div>
+        {!myDay && <>
         <section className="hero"><div><span className="eyebrow"><Sparkles size={15}/> A LITTLE HELP GOES A LONG WAY</span><h1>Small tools.<br/><span>Big possibilities.</span></h1><p>Compress, convert, create. Your everyday tasks,<br className="desktop-break"/> made a little easier — and a whole lot more private.</p><div className="hero-features"><span><ShieldCheck size={16}/> Private by design</span><span><Zap size={16}/> Free to use</span><span><Heart size={16}/> No account needed</span></div></div><div className="hero-art" aria-hidden="true"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="art-tile tile-image"><Image size={42}/></div><div className="art-tile tile-pdf"><FileText size={37}/><small>PDF</small></div><div className="art-tile tile-code"><Braces size={34}/></div><div className="art-tile tile-video"><Video size={35}/></div><span className="art-spark spark-one">+</span><span className="art-spark spark-two">+</span><span className="art-dot"/></div></section>
         <section className="catalog" aria-label="Tools">
           <div className="section-heading"><div><h2>{favoriteOnly ? 'Your favorites' : category === 'All tools' ? 'Find your next little lifesaver' : `${category} tools`}</h2><p>{favoriteOnly ? 'The tools you come back to, all in one place.' : 'Useful tools. Zero fuss. Pick one and get going.'}</p></div><label className="search-box"><Search size={19}/><input aria-label="Search tools" placeholder="Search tools..." value={search} onChange={event => setSearch(event.target.value)}/>{search && <button className="icon-button" onClick={() => setSearch('')} aria-label="Clear search"><X size={15}/></button>}</label></div>
@@ -207,6 +211,7 @@ function App() {
         </section>
         <section className="trust-banner"><span className="trust-icon"><ShieldCheck size={26}/></span><div><h3>What happens in your browser, stays in your browser.</h3><p>No uploads. No tracking scripts. No awkward sign-ups. Just tools that work for you.</p></div><span className="trust-badge"><Check size={15}/> Privacy first</span></section>
         <footer><span>© {new Date().getFullYear()} Pocket Tools. A little more done, a little less effort.</span><a href="https://github.com/JayasuriyanRP/pocket-tools" target="_blank" rel="noreferrer">Built in the open <Github size={14}/></a></footer>
+        </>}
       </main>
     </div>
     {active && <ToolDialog key={active.id} tool={active} close={() => setActive(null)}/>}

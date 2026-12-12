@@ -3,4 +3,5 @@ dist/
 package-lock.json
 public/ffmpeg/
 public/onnx/
+public/icons/
 public/licenses/

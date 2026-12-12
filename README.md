@@ -50,6 +50,7 @@ Requires Node.js 24 and npm.
 
 ```sh
 npm ci
+npm run icons
 npm run dev
 npm test
 npm run typecheck
@@ -61,7 +62,7 @@ npm run build
 npm run preview
 ```
 
-Build/dev scripts copy the installed FFmpeg and ONNX runtime assets into ignored public directories. Runtime libraries are bundled locally; PDF, video, and AI engines load only when needed. FFmpeg includes GPL components such as libx264; review the upstream [FFmpeg.wasm licensing](https://github.com/ffmpegwasm/ffmpeg.wasm#license) before redistribution.
+Build/dev scripts generate the original pocket-and-terminal brand icon and copy the installed FFmpeg and ONNX runtime assets into ignored public directories. `npm run icons` regenerates the SVG, PNG, ICO favicon, and Apple touch icon in `public/icons/`. The generator in `scripts/generate-icons.mjs` uses the light palette's accent/on-accent tokens from `src/tokens.css`, keeping the blue brand consistent across themes without duplicating palette values. Runtime libraries are bundled locally; PDF, video, and AI engines load only when needed. FFmpeg includes GPL components such as libx264; review the upstream [FFmpeg.wasm licensing](https://github.com/ffmpegwasm/ffmpeg.wasm#license) before redistribution.
 
 ESLint checks TypeScript and React hooks; Prettier formats source and configuration files. Production builds enforce linting and formatting, so the existing Pages workflow enforces these checks too.
 

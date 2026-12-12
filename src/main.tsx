@@ -83,9 +83,13 @@ function App() {
     <div className="app-shell">
       <aside className={`sidebar ${mobileMenu ? 'mobile-open' : ''}`}>
         <a className="brand" href="./">
-          <span className="brand-icon">
-            <Layers size={22} />
-          </span>
+          <img
+            className="brand-icon"
+            src="./icons/pocket-tools.svg"
+            width="35"
+            height="35"
+            alt=""
+          />
           Pocket<span className="brand-light">Tools</span>
           <span className="brand-dot">.</span>
         </a>

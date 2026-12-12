@@ -62,6 +62,7 @@ p {
   min-height: 100vh;
 }
 .sidebar {
+  overflow-y: auto;
   position: fixed;
   top: 0;
   bottom: 0;
@@ -489,6 +490,22 @@ main {
 .text {
   background: #e9f5ef;
   color: #85ac99;
+}
+.audio {
+  background: #f1eafa;
+  color: #ae89c2;
+}
+.files {
+  background: #fff5df;
+  color: #b89b57;
+}
+.output-preview {
+  display: block;
+  max-width: 100%;
+  max-height: 240px;
+  object-fit: contain;
+  margin: 0 auto 16px;
+  border-radius: 8px;
 }
 .favorite-button,
 .icon-button {

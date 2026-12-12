@@ -1,16 +1,17 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ArrowDownToLine, ArrowRight, AudioLines, Binary, Braces, Check, ChevronRight, FileImage, FileText, Github, Heart, Image, Layers, Link, Maximize, Menu, Minimize2, Search, ShieldCheck, Sparkles, Split, Star, Type, Upload, Video, X, Zap } from 'lucide-react';
+import { Archive, ArrowDownToLine, ArrowRight, AudioLines, Binary, Braces, Check, ChevronRight, Crop, FileImage, FileText, Github, Heart, Image, Layers, Link, Maximize, Menu, Minimize2, QrCode, RotateCw, Search, ShieldCheck, Sparkles, Split, Star, Type, Upload, Video, X, Zap } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { categories, tools } from './catalog.ts';
 import type { Tool } from './catalog.ts';
 import { formatBytes, transformText } from './utils.ts';
-import { processFiles } from './processing.ts';
+import { defaultOptions, generateQRCode, processFiles } from './processing.ts';
 import type { Options, OutputFile } from './processing.ts';
+import { ExtendedOptions, TextOperation } from './tool-options.tsx';
 import './styles.css';
 
-const icons: Record<string, LucideIcon> = { compress: Minimize2, resize: Maximize, image: Image, merge: Layers, split: Split, pdf: FileImage, video: Video, audio: AudioLines, text: Type, code: Braces, binary: Binary, link: Link };
-const categoryIcons = [Layers, Image, FileText, Video, Braces];
+const icons: Record<string, LucideIcon> = { compress: Minimize2, resize: Maximize, image: Image, merge: Layers, split: Split, pdf: FileImage, video: Video, audio: AudioLines, text: Type, code: Braces, binary: Binary, link: Link, crop: Crop, rotate: RotateCw, qr: QrCode, archive: Archive };
+const categoryIcons = [Layers, Image, FileText, Video, AudioLines, Braces, Archive];
 
 function getFavorites(): { values: string[]; error: string } {
   try {
@@ -31,11 +32,21 @@ function download(blob: Blob, name: string) {
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 
+function ImagePreview({ blob, name }: { blob: Blob; name: string }) {
+  const [url, setUrl] = useState('');
+  useEffect(() => {
+    const next = URL.createObjectURL(blob);
+    setUrl(next);
+    return () => URL.revokeObjectURL(next);
+  }, [blob]);
+  return url ? <img className="output-preview" src={url} alt={name}/> : null;
+}
+
 function ToolDialog({ tool, close }: { tool: Tool; close: () => void }) {
   const [files, setFiles] = useState<File[]>([]);
-  const [options, setOptions] = useState<Options>({ format: 'image/webp', quality: 0.8, width: 1200, pages: '1', videoWidth: 1280, crf: 28 });
+  const [options, setOptions] = useState<Options>(defaultOptions);
   const [text, setText] = useState('');
-  const [mode, setMode] = useState('encode');
+  const [mode, setMode] = useState(tool.id === 'text-case' ? 'upper' : tool.id === 'duplicate-lines' ? 'exact' : 'encode');
   const [result, setResult] = useState<string | OutputFile[] | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -44,7 +55,7 @@ function ToolDialog({ tool, close }: { tool: Tool; close: () => void }) {
   const cancel = useRef<(() => void) | null>(null);
   const cancelled = useRef(false);
   const isImage = tool.id.startsWith('image-');
-  const isVideo = tool.category === 'Video';
+  const isMedia = tool.category === 'Video' || tool.category === 'Audio';
   const Icon = icons[tool.icon];
 
   useEffect(() => {
@@ -52,6 +63,7 @@ function ToolDialog({ tool, close }: { tool: Tool; close: () => void }) {
     dialog.current?.showModal();
     return () => { cancel.current?.(); if (previous instanceof HTMLElement) previous.focus(); };
   }, []);
+  useEffect(() => { setResult(null); }, [options]);
 
   function choose(list: FileList | null) {
     if (!list) return;
@@ -63,7 +75,7 @@ function ToolDialog({ tool, close }: { tool: Tool; close: () => void }) {
       return;
     }
     const accept = tool.accept ?? '';
-    const valid = selected.every(file => accept === 'video/*' ? file.type.startsWith('video/') : accept.split(',').includes(file.type));
+    const valid = selected.every(file => accept === '*' || (accept.endsWith('/*') ? file.type.startsWith(accept.slice(0, -1)) : accept.split(',').includes(file.type)));
     if (!valid) {
       setError(`Choose supported files: ${accept.replaceAll('image/', '').replaceAll('application/', '').replaceAll('video/*', 'video')}.`);
       return;
@@ -78,7 +90,9 @@ function ToolDialog({ tool, close }: { tool: Tool; close: () => void }) {
     setBusy(true);
     try {
       if (isImage && tool.id === 'image-resizer' && (!Number.isInteger(Number(options.width)) || Number(options.width) < 1 || Number(options.width) > 8192)) throw new Error('Width must be a whole number between 1 and 8192 pixels.');
-      const output = tool.text
+      const output = tool.id === 'qr-code'
+        ? await generateQRCode(text, options)
+        : tool.text
         ? transformText(tool.id, text, mode)
         : await processFiles(tool, files, { ...options, width: tool.id === 'image-resizer' ? Number(options.width) : 0 }, setStatus, fn => { cancel.current = fn; });
       if (!cancelled.current) setResult(output);
@@ -110,10 +124,12 @@ function ToolDialog({ tool, close }: { tool: Tool; close: () => void }) {
       {tool.text ? <>
         {(tool.id === 'base64' || tool.id === 'url-encoder') && <label>Operation<select value={mode} onChange={event => { setMode(event.target.value); setResult(null); }}><option value="encode">Encode</option><option value="decode">Decode</option></select></label>}
         <label>Your text<textarea rows={7} placeholder={tool.id === 'json-formatter' ? '{"hello": "world"}' : 'Paste or type your text here...'} value={text} onChange={event => { setText(event.target.value); setResult(null); }}/></label>
+        <TextOperation id={tool.id} mode={mode} change={value => { setMode(value); setResult(null); }}/>
+        <ExtendedOptions id={tool.id} options={options} change={setOptions}/>
       </> : <>
         <label className="drop-zone" onDragOver={event => event.preventDefault()} onDrop={event => { event.preventDefault(); if (!busy) choose(event.dataTransfer.files); }}>
-          <Upload size={28}/><strong>Drop your {tool.multiple ? 'files' : 'file'} here</strong><span>or click to browse · {isVideo ? 'up to 200 MB' : 'processed locally'}</span>
-          <input aria-label="Choose files" type="file" accept={tool.accept} multiple={tool.multiple} onChange={event => choose(event.target.files)}/>
+          <Upload size={28}/><strong>Drop your {tool.multiple ? 'files' : 'file'} here</strong><span>or click to browse · {isMedia || tool.id === 'file-compress' ? 'up to 200 MB' : 'processed locally'}</span>
+          <input aria-label="Choose files" type="file" accept={tool.accept === '*' ? undefined : tool.accept} multiple={tool.multiple} onChange={event => choose(event.target.files)}/>
         </label>
         {files.length > 0 && <ul className="file-list">{files.map((file, i) => <li key={`${file.name}-${i}`}><span>{i + 1}. {file.name}</span><small>{formatBytes(file.size)}</small><button className="icon-button" aria-label={`Remove ${file.name}`} onClick={() => { setFiles(files.filter((_, index) => index !== i)); setResult(null); }}><X size={15}/></button></li>)}</ul>}
         {tool.multiple && <p className="hint">Files are processed in the order listed. Select again to replace the selection.</p>}
@@ -123,14 +139,16 @@ function ToolDialog({ tool, close }: { tool: Tool; close: () => void }) {
         </div>}
         {tool.id === 'pdf-extract' && <label>Pages to extract<input value={options.pages} placeholder="1, 3-5" onChange={event => setOptions({ ...options, pages: event.target.value })}/><small>Page numbers start at 1. Encrypted PDFs are not supported.</small></label>}
         {tool.id === 'pdf-merge' && <p className="hint">Encrypted PDFs are not supported. Merging may invalidate digital signatures.</p>}
-        {isVideo && <p className="warning">The video engine downloads ~32 MB on first use. Processing can take minutes and uses significant memory. Keep this tab open. Desktop browsers are recommended.</p>}
+        <ExtendedOptions id={tool.id} options={options} change={setOptions}/>
+        {isMedia && <p className="warning">The media engine downloads ~32 MB on first use. Processing can take minutes and uses significant memory. Keep this tab open. Desktop browsers are recommended.</p>}
         {tool.id === 'video-compressor' && <div className="options"><label>Maximum width<select value={options.videoWidth} onChange={event => setOptions({ ...options, videoWidth: Number(event.target.value) })}><option value="1920">1920 px</option><option value="1280">1280 px</option><option value="854">854 px</option></select></label><label>Compression<select value={options.crf} onChange={event => setOptions({ ...options, crf: Number(event.target.value) })}><option value="23">Gentle (better quality)</option><option value="28">Balanced</option><option value="34">Strong (smaller file)</option></select></label></div>}
       </>}
     </fieldset>
     {error && <p role="alert" className="error">{error}</p>}
-    <div className="run-row"><button className="primary-button" onClick={run} disabled={busy || (!tool.text && !files.length)}>{busy ? 'Working...' : tool.text ? 'Process text' : 'Process files'}{!busy && <ArrowRight size={17}/>}</button>{busy && isVideo && <button className="secondary-button" onClick={() => { cancelled.current = true; cancel.current?.(); }}>Cancel</button>}</div>
+    <div className="run-row"><button className="primary-button" onClick={run} disabled={busy || (!tool.text && !files.length)}>{busy ? 'Working...' : tool.id === 'qr-code' ? 'Generate QR code' : tool.text ? 'Process text' : 'Process files'}{!busy && <ArrowRight size={17}/>}</button>{busy && isMedia && <button className="secondary-button" onClick={() => { cancelled.current = true; cancel.current?.(); }}>Cancel</button>}</div>
     <p className="status" role="status" aria-live="polite">{status}</p>
     {result !== null && <div className="results"><h3><Check size={18}/> Ready to go</h3>{typeof result === 'string' ? <><pre>{result}</pre><button className="secondary-button" onClick={() => download(new Blob([result], { type: 'text/plain;charset=utf-8' }), 'result.txt')}><ArrowDownToLine size={16}/> Download text</button></> : <>
+      {(isImage || tool.id === 'qr-code') && result.map((file, i) => <ImagePreview key={i} blob={file.blob} name={tool.id === 'qr-code' ? 'Generated QR code' : file.name}/>)}
       {result.map((file, i) => <div className="result-file" key={i}><div><strong>{file.name}</strong><small>{formatBytes(file.blob.size)}{file.originalSize !== undefined && (file.blob.size < file.originalSize ? ` · ${Math.round((1 - file.blob.size / file.originalSize) * 100)}% smaller` : ' · not smaller than the original')}</small></div><button className="secondary-button" onClick={() => download(file.blob, file.name)} aria-label={`Download ${file.name}`}><ArrowDownToLine size={16}/> Download</button></div>)}
       {result.length > 1 && <button className="secondary-button" onClick={downloadAll}>Download all as ZIP</button>}
     </>}</div>}

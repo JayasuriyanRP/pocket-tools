@@ -76,6 +76,6 @@ ESLint checks TypeScript and React hooks; Prettier formats source and configurat
 
 ## GitHub Pages
 
-Push to `main` in `JayasuriyanRP/pocket-tools`, then select **Settings → Pages → Source → GitHub Actions**. The included workflow tests, builds, and deploys the site. Relative asset URLs support a project subpath.
+Push to `main` in `JayasuriyanRP/pocket-tools`, then select **Settings → Pages → Source → GitHub Actions**. The included workflow tests, builds, and deploys the site. It uses a unique artifact name for each run attempt and checks artifact availability up to 15 times at two-second intervals, with a one-minute step timeout. Relative asset URLs support a project subpath.
 
 Expected URL after successful deployment: `https://jayasuriyanrp.github.io/pocket-tools/`.

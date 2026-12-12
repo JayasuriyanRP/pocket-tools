@@ -6,6 +6,12 @@ export function ExtendedOptions({ id, options, change }: { id: string; options: 
   }
 
   return <>
+    {id === 'image-background' && <>
+      <p className="warning">The first use downloads an AI model (~44 MB) plus the inference runtime. Photos stay on your device. Best for people and portraits; products, pets, fine hair, and busy scenes may need touch-ups. Images up to 20 MB and 4096 pixels per side are supported. Desktop browsers are recommended.</p>
+      <label>Background<select value={options.background} onChange={event => set('background', event.target.value === 'color' ? 'color' : 'transparent')}><option value="transparent">Transparent PNG</option><option value="color">Solid color PNG</option></select></label>
+      {options.background === 'color' && <label>Background color<input type="color" value={options.backgroundColor} onChange={event => set('backgroundColor', event.target.value)}/></label>}
+      <p className="hint">Powered by the <a href="https://huggingface.co/onnx-community/ormbg-ONNX" target="_blank" rel="noreferrer">ORMBG model</a>. No watermark. No image uploads. <a href="./licenses/transformers-LICENSE.txt" target="_blank" rel="noreferrer">Apache-2.0 license</a> · <a href="./licenses/onnxruntime-LICENSE.txt" target="_blank" rel="noreferrer">ONNX Runtime license</a>.</p>
+    </>}
     {id === 'image-crop' && <>
       <p className="hint">Crop coordinates are percentages of the original image. For example, X 25, Y 25, width 50, height 50 keeps the center quarter.</p>
       <div className="options">
@@ -35,7 +41,7 @@ export function ExtendedOptions({ id, options, change }: { id: string; options: 
       </div>
       <p className="hint">End must be after start and within the file duration. Trimming re-encodes your media for accurate cuts.</p>
     </>}
-    {id === 'video-convert' && <label>Video format<select value={options.videoFormat} onChange={event => set('videoFormat', event.target.value === 'webm' ? 'webm' : 'mp4')}><option value="mp4">MP4 (H.264 + AAC)</option><option value="webm">WebM (VP9 + Opus)</option></select><small>WebM encoding can be slower than MP4.</small></label>}
+    {id === 'video-convert' && <label>Video format<select value={options.videoFormat} onChange={event => set('videoFormat', event.target.value === 'webm' ? 'webm' : 'mp4')}><option value="mp4">MP4 (H.264 + AAC)</option><option value="webm">WebM (VP8 + Opus)</option></select><small>WebM encoding can be slower than MP4.</small></label>}
     {id.startsWith('audio-') && <label>Audio format<select value={options.audioFormat} onChange={event => set('audioFormat', event.target.value === 'wav' ? 'wav' : event.target.value === 'm4a' ? 'm4a' : 'mp3')}><option value="mp3">MP3</option><option value="wav">WAV (uncompressed)</option><option value="m4a">M4A (AAC)</option></select></label>}
     {id === 'file-compress' && <label>Archive format<select value={options.archiveFormat} onChange={event => set('archiveFormat', event.target.value === 'gzip' ? 'gzip' : 'zip')}><option value="zip">ZIP (all files in one archive)</option><option value="gzip">GZIP (one compressed file per input)</option></select><small>Up to 200 MB total. Already compressed files may not become smaller. ZIP entries use numbered prefixes to preserve duplicate filenames.</small></label>}
     {id === 'qr-code' && <div className="options">

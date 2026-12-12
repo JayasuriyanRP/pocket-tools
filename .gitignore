@@ -1,4 +1,6 @@
 node_modules/
 dist/
 public/ffmpeg/
+public/onnx/
+public/licenses/transformers-LICENSE.txt
 *.log

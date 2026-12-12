@@ -22,6 +22,8 @@ export interface Options extends MediaOptions {
   archiveFormat: "zip" | "gzip";
   qrSize: number;
   qrCorrection: "L" | "M" | "Q" | "H";
+  background: "transparent" | "color";
+  backgroundColor: string;
 }
 
 export const defaultOptions: Options = {
@@ -47,6 +49,8 @@ export const defaultOptions: Options = {
   archiveFormat: "zip",
   qrSize: 512,
   qrCorrection: "M",
+  background: "transparent",
+  backgroundColor: "#ffffff",
 };
 
 export interface OutputFile {
@@ -187,6 +191,10 @@ export async function processFiles(
 ): Promise<OutputFile[]> {
   if (!files.length) throw new Error("Choose at least one file.");
   const id = tool.id;
+  if (id === "image-background") {
+    const { removeBackground } = await import("./background.ts");
+    return removeBackground(files[0], options, report, registerCancel);
+  }
   if (id.startsWith("image-")) {
     const output = [];
     for (const [index, file] of files.entries()) {

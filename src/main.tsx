@@ -10,7 +10,7 @@ import type { Options, OutputFile } from './processing.ts';
 import { ExtendedOptions, TextOperation } from './tool-options.tsx';
 import './styles.css';
 
-const icons: Record<string, LucideIcon> = { compress: Minimize2, resize: Maximize, image: Image, merge: Layers, split: Split, pdf: FileImage, video: Video, audio: AudioLines, text: Type, code: Braces, binary: Binary, link: Link, crop: Crop, rotate: RotateCw, qr: QrCode, archive: Archive };
+const icons: Record<string, LucideIcon> = { compress: Minimize2, resize: Maximize, image: Image, merge: Layers, split: Split, pdf: FileImage, video: Video, audio: AudioLines, text: Type, code: Braces, binary: Binary, link: Link, crop: Crop, rotate: RotateCw, qr: QrCode, archive: Archive, sparkles: Sparkles };
 const categoryIcons = [Layers, Image, FileText, Video, AudioLines, Braces, Archive];
 
 function getFavorites(): { values: string[]; error: string } {
@@ -55,6 +55,7 @@ function ToolDialog({ tool, close }: { tool: Tool; close: () => void }) {
   const cancel = useRef<(() => void) | null>(null);
   const cancelled = useRef(false);
   const isImage = tool.id.startsWith('image-');
+  const isBackground = tool.id === 'image-background';
   const isMedia = tool.category === 'Video' || tool.category === 'Audio';
   const Icon = icons[tool.icon];
 
@@ -94,10 +95,17 @@ function ToolDialog({ tool, close }: { tool: Tool; close: () => void }) {
         ? await generateQRCode(text, options)
         : tool.text
         ? transformText(tool.id, text, mode)
-        : await processFiles(tool, files, { ...options, width: tool.id === 'image-resizer' ? Number(options.width) : 0 }, setStatus, fn => { cancel.current = fn; });
-      if (!cancelled.current) setResult(output);
+        : await processFiles(tool, files, { ...options, width: tool.id === 'image-resizer' ? Number(options.width) : 0 }, setStatus, fn => {
+          cancel.current = fn;
+          if (fn && cancelled.current) {
+            fn();
+            throw new Error('Processing cancelled.');
+          }
+        });
+      if (cancelled.current) throw new Error('Processing cancelled.');
+      setResult(output);
     } catch (failure) {
-      setError(cancelled.current ? 'Processing cancelled. Your original file has not changed.' : failure instanceof Error ? failure.message : 'Processing failed. Please try a different file.');
+      setError(cancelled.current ? 'Processing cancelled. Your original file has not changed.' : failure instanceof Error ? failure.message : typeof failure === 'string' ? failure : 'Processing failed. Please try a different file.');
     } finally {
       setBusy(false);
       setStatus('');
@@ -133,7 +141,7 @@ function ToolDialog({ tool, close }: { tool: Tool; close: () => void }) {
         </label>
         {files.length > 0 && <ul className="file-list">{files.map((file, i) => <li key={`${file.name}-${i}`}><span>{i + 1}. {file.name}</span><small>{formatBytes(file.size)}</small><button className="icon-button" aria-label={`Remove ${file.name}`} onClick={() => { setFiles(files.filter((_, index) => index !== i)); setResult(null); }}><X size={15}/></button></li>)}</ul>}
         {tool.multiple && <p className="hint">Files are processed in the order listed. Select again to replace the selection.</p>}
-        {isImage && <div className="options"><label>Output format<select value={options.format} onChange={event => setOptions({ ...options, format: event.target.value })}><option value="image/webp">WebP (recommended)</option><option value="image/jpeg">JPG (white background)</option><option value="image/png">PNG (lossless)</option></select></label>
+        {isImage && !isBackground && <div className="options"><label>Output format<select value={options.format} onChange={event => setOptions({ ...options, format: event.target.value })}><option value="image/webp">WebP (recommended)</option><option value="image/jpeg">JPG (white background)</option><option value="image/png">PNG (lossless)</option></select></label>
           {tool.id === 'image-resizer' && <label>Width (pixels)<input type="number" min="1" max="8192" value={options.width} onChange={event => setOptions({ ...options, width: event.target.value })}/><small>Aspect ratio is preserved.</small></label>}
           {options.format !== 'image/png' && <label>Quality · {Math.round(options.quality * 100)}%<input type="range" min="0.1" max="1" step="0.05" value={options.quality} onChange={event => setOptions({ ...options, quality: Number(event.target.value) })}/></label>}
         </div>}
@@ -145,10 +153,11 @@ function ToolDialog({ tool, close }: { tool: Tool; close: () => void }) {
       </>}
     </fieldset>
     {error && <p role="alert" className="error">{error}</p>}
-    <div className="run-row"><button className="primary-button" onClick={run} disabled={busy || (!tool.text && !files.length)}>{busy ? 'Working...' : tool.id === 'qr-code' ? 'Generate QR code' : tool.text ? 'Process text' : 'Process files'}{!busy && <ArrowRight size={17}/>}</button>{busy && isMedia && <button className="secondary-button" onClick={() => { cancelled.current = true; cancel.current?.(); }}>Cancel</button>}</div>
+    <div className="run-row"><button className="primary-button" onClick={run} disabled={busy || (!tool.text && !files.length)}>{busy ? 'Working...' : isBackground ? 'Remove background' : tool.id === 'qr-code' ? 'Generate QR code' : tool.text ? 'Process text' : 'Process files'}{!busy && <ArrowRight size={17}/>}</button>{busy && (isMedia || isBackground) && <button className="secondary-button" onClick={() => { cancelled.current = true; cancel.current?.(); }}>Cancel</button>}</div>
     <p className="status" role="status" aria-live="polite">{status}</p>
     {result !== null && <div className="results"><h3><Check size={18}/> Ready to go</h3>{typeof result === 'string' ? <><pre>{result}</pre><button className="secondary-button" onClick={() => download(new Blob([result], { type: 'text/plain;charset=utf-8' }), 'result.txt')}><ArrowDownToLine size={16}/> Download text</button></> : <>
-      {(isImage || tool.id === 'qr-code') && result.map((file, i) => <ImagePreview key={i} blob={file.blob} name={tool.id === 'qr-code' ? 'Generated QR code' : file.name}/>)}
+      {isBackground && files[0] && <div className="background-previews"><figure><figcaption>Original</figcaption><ImagePreview blob={files[0]} name="Original image"/></figure><figure><figcaption>Background removed</figcaption><ImagePreview blob={result[0].blob} name="Background removed image"/></figure></div>}
+      {((isImage && !isBackground) || tool.id === 'qr-code') && result.map((file, i) => <ImagePreview key={i} blob={file.blob} name={tool.id === 'qr-code' ? 'Generated QR code' : file.name}/>)}
       {result.map((file, i) => <div className="result-file" key={i}><div><strong>{file.name}</strong><small>{formatBytes(file.blob.size)}{file.originalSize !== undefined && (file.blob.size < file.originalSize ? ` · ${Math.round((1 - file.blob.size / file.originalSize) * 100)}% smaller` : ' · not smaller than the original')}</small></div><button className="secondary-button" onClick={() => download(file.blob, file.name)} aria-label={`Download ${file.name}`}><ArrowDownToLine size={16}/> Download</button></div>)}
       {result.length > 1 && <button className="secondary-button" onClick={downloadAll}>Download all as ZIP</button>}
     </>}</div>}

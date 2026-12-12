@@ -20,6 +20,7 @@ export const categories = [
   "Files",
 ];
 export const tools: Tool[] = [
+  { id: 'image-background', name: 'Background remover', category: 'Images', icon: 'sparkles', description: 'Keep your subject. Lose the background.', tag: 'AI', accept: 'image/jpeg,image/png,image/webp' },
   {
     id: "image-compressor",
     name: "Image compressor",

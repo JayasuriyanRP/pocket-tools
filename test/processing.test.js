@@ -5,6 +5,7 @@ import JSZip from 'jszip';
 import { defaultOptions, processFiles } from '../src/processing.ts';
 import { tools } from '../src/catalog.ts';
 import { mediaCommand } from '../src/media.ts';
+import { removeBackground } from '../src/background.ts';
 
 async function pdfFixture() {
   const document = await PDFDocument.create();
@@ -63,9 +64,26 @@ test('media commands select requested codecs and accurately express trim interva
   assert.deepEqual(trimmed.args.slice(0, 6), ['-ss', '0.25', '-i', 'input.mp4', '-t', '1.5']);
   assert.equal(trimmed.mime, 'video/mp4');
   const webm = mediaCommand('video-convert', 'input.mp4', { ...options, videoFormat: 'webm' });
-  assert.ok(webm.args.includes('libvpx-vp9'));
+  assert.ok(webm.args.includes('libvpx'));
+  assert.ok(webm.args.includes('-threads'));
   assert.ok(webm.args.includes('libopus'));
   const wav = mediaCommand('audio-convert', 'input.mp3', { ...options, audioFormat: 'wav' });
   assert.ok(wav.args.includes('pcm_s16le'));
   assert.equal(wav.mime, 'audio/wav');
+});
+
+test('background removal rejects oversized files before loading the AI engine', async () => {
+  const file = new File([new Uint8Array(20 * 1024 * 1024 + 1)], 'large.png', { type: 'image/png' });
+  await assert.rejects(removeBackground(file, defaultOptions, () => {}, () => {}), /limited to 20 MB/);
+});
+test('background removal rejects oversized dimensions and closes the decoded image', async t => {
+  const original = globalThis.createImageBitmap;
+  let closed = false;
+  globalThis.createImageBitmap = async () => ({ width: 4097, height: 100, close: () => { closed = true; } });
+  t.after(() => {
+    if (original === undefined) delete globalThis.createImageBitmap;
+    else globalThis.createImageBitmap = original;
+  });
+  await assert.rejects(removeBackground(new File(['image'], 'large.png'), defaultOptions, () => {}, () => {}), /4096 pixels/);
+  assert.equal(closed, true);
 });

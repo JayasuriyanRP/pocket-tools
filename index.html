@@ -3,9 +3,34 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#f6f7fb" />
-    <meta name="description" content="Free, private tools for images, PDFs, video, and text. Process your files in your browser. No uploads or sign-up." />
+    <meta name="theme-color" />
+    <meta
+      name="description"
+      content="Free, private tools for images, PDFs, video, and text. Process your files in your browser. No uploads or sign-up."
+    />
     <title>Pocket Tools — Small tools. Big possibilities.</title>
+    <script>
+      let theme = matchMedia('(prefers-color-scheme: dark)').matches
+        ? 'dark'
+        : 'light';
+      try {
+        const saved = localStorage.getItem('pocket-theme');
+        if (saved === 'light' || saved === 'dark') theme = saved;
+        const complete = localStorage.getItem('pocket-data-v1');
+        if (complete) {
+          const data = JSON.parse(complete);
+          if (data.theme === 'light' || data.theme === 'dark')
+            theme = data.theme;
+          else if (data.theme === 'system')
+            theme = matchMedia('(prefers-color-scheme: dark)').matches
+              ? 'dark'
+              : 'light';
+        }
+      } catch {
+        /* Theme preferences are optional; storage failures are reported on edits. */
+      }
+      document.documentElement.dataset.theme = theme;
+    </script>
   </head>
   <body>
     <div id="root"></div>

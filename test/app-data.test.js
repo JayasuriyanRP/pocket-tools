@@ -1,0 +1,86 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  appDataKey,
+  emptyAppData,
+  loadAppData,
+  parseAppData,
+  parseBackup,
+} from '../src/app-data.ts';
+import { emptyDay, plannerKey } from '../src/planner.ts';
+import { achievementsKey } from '../src/achievements.ts';
+
+const achievement = {
+  id: 'one',
+  date: '2026-12-12',
+  title: 'Built a site',
+  category: 'Learning',
+  notes: 'React',
+};
+const complete = {
+  ...emptyAppData(),
+  planner: {
+    version: 1,
+    days: {
+      '2026-12-12': {
+        ...emptyDay(),
+        goal: 'Learn',
+        tasks: [{ id: 'task', title: 'Read', done: true, priority: 'high' }],
+      },
+    },
+  },
+  achievements: { version: 1, achievements: [achievement] },
+  favorites: ['image-compress'],
+  theme: 'dark',
+};
+test('complete backups round trip both personal datasets and all settings', () => {
+  assert.deepEqual(parseAppData(JSON.stringify(complete)), complete);
+  assert.deepEqual(
+    parseBackup(JSON.stringify(complete), emptyAppData()).data,
+    complete,
+  );
+  for (const changed of [
+    { theme: 'blue' },
+    { favorites: ['same', 'same'] },
+    { planner: { version: 1, days: { bad: emptyDay() } } },
+    {
+      achievements: {
+        version: 1,
+        achievements: [{ ...achievement, title: '' }],
+      },
+    },
+  ])
+    assert.throws(() =>
+      parseAppData(JSON.stringify({ ...complete, ...changed })),
+    );
+});
+test('legacy storage migrates non-destructively and unified storage takes precedence', () => {
+  const values = new Map([
+    [plannerKey, JSON.stringify(complete.planner)],
+    [achievementsKey, JSON.stringify(complete.achievements)],
+    ['pocket-favorites', JSON.stringify(complete.favorites)],
+    ['pocket-theme', 'dark'],
+  ]);
+  const storage = { getItem: (key) => values.get(key) ?? null };
+  const migrated = loadAppData(storage);
+  assert.deepEqual(migrated.data, complete);
+  assert.equal(migrated.blocked, false);
+  assert.equal(values.size, 4);
+  values.set(appDataKey, JSON.stringify(emptyAppData()));
+  assert.deepEqual(loadAppData(storage).data, emptyAppData());
+  values.set(appDataKey, 'corrupt');
+  const broken = loadAppData(storage);
+  assert.equal(broken.blocked, true);
+  assert.match(broken.error, /not been overwritten/);
+  assert.equal(values.get(appDataKey), 'corrupt');
+});
+test('old backup imports preserve other current data and reject unknown formats', () => {
+  const planner = { version: 1, days: {} };
+  const result = parseBackup(JSON.stringify(planner), complete);
+  assert.equal(result.kind, 'legacy My Day');
+  assert.deepEqual(result.data.achievements, complete.achievements);
+  assert.deepEqual(result.data.favorites, complete.favorites);
+  assert.equal(result.data.theme, 'dark');
+  assert.deepEqual(result.data.planner, planner);
+  assert.throws(() => parseBackup('{"version":2}', complete));
+});

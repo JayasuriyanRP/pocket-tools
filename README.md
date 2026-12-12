@@ -14,7 +14,7 @@ An original, privacy-first React + TypeScript/TSX toolkit for GitHub Pages. Insp
 - ZIP archives (DEFLATE) and individual GZIP compression.
 - Search, category filters, and locally saved favorites.
 
-Files are processed on-device. No upload endpoints, analytics, accounts, or API keys. GitHub Pages serves the app and inference engines; Google Fonts serves fonts and receives standard network request metadata. Hugging Face serves model downloads and receives request metadata, never your image. Image output can be larger than the original, especially PNG, and the UI reports this honestly. JPEG replaces transparency with white. PDF compression is not included: reliable visual recompression requires a different pipeline. Encrypted PDFs are unsupported; merging/extraction does not preserve digital signatures.
+Files are processed on-device. No upload endpoints, analytics, accounts, or API keys. GitHub Pages serves the app and inference engines. Coding-style fonts use your device's available monospace fonts; no font service is contacted. Hugging Face serves model downloads and receives request metadata, never your image or achievements. Image output can be larger than the original, especially PNG, and the UI reports this honestly. JPEG replaces transparency with white. PDF compression is not included: reliable visual recompression requires a different pipeline. Encrypted PDFs are unsupported; merging/extraction does not preserve digital signatures.
 
 Video and audio processing downloads approximately 32 MB on first use. The engine is self-hosted, single-threaded, and does not require cross-origin isolation headers unavailable on GitHub Pages. Input is capped at 200 MB; actual memory and codec limitations depend on the browser. Use a desktop browser and keep the tab open. Compression is not guaranteed to reduce already optimized videos.
 
@@ -28,9 +28,21 @@ Open **My Day** from the sidebar or visit `https://jayasuriyanrp.github.io/pocke
 
 Edits save automatically to this browser's local storage on this device. Reopening the page in the same browser and profile restores your data. There is no account, upload, or cloud sync. Private browsing, clearing site data, or changing browser/profile can remove or hide your planner. Export JSON backups regularly.
 
-JSON import validates the backup format and asks for confirmation before replacing all saved days. Unsupported or corrupt data is rejected without overwriting stored data. If storage is blocked or full, changes stay in memory and a visible warning asks you to export before leaving. Backups are limited to 10 MB; each day supports up to 200 tasks, a 400-character goal, and 10,000-character notes.
+**Export all data** creates one complete JSON backup: all daily tasks, goals, notes, moods, achievements, favorites, and your theme. Import validates the format and asks for confirmation before replacing everything. Invalid imports leave current data unchanged. Complete backups support up to 25 MB; the planner and achievement datasets each support 10 MB. Each day supports up to 200 tasks, a 400-character goal, and 10,000-character notes.
+
+Existing separate browser datasets are loaded into shared app state automatically. The first edit saves the unified dataset; old storage keys are left untouched for recovery. Older individual JSON backups can still be imported, replacing only their dataset while preserving everything else. Storage failures keep changes in memory with an explicit warning; export a complete backup before leaving or refreshing.
 
 If another tab changes or clears planner storage, editing pauses without discarding this view. Export it if needed, then reload to use the latest saved data.
+
+## Themes and achievements
+
+Light and dark themes use the semantic color tokens in `src/tokens.css`. Components consume CSS variables, so both palettes can be maintained in one place. The theme starts from your system preference and saves your selection locally. The blue, coding-inspired design uses a system monospace font stack.
+
+Log achievements directly inside **My Day** for its selected date. **Achievements** provides the yearly overview and AI reflection. Both views share the same data and complete backup. Each achievement supports a 200-character title, 60-character category, and 1,000-character notes; up to 2,000 entries are supported.
+
+The year-end review runs **SmolLM2-360M-Instruct** in a cancellable browser worker on your CPU. The pinned [Apache-2.0 model](https://huggingface.co/HuggingFaceTB/SmolLM2-360M-Instruct) downloads approximately 388 MB of quantized weights plus inference assets on first use. Allow several minutes and use a desktop browser. Browser caches can be evicted. Achievements and task data never go to an AI service.
+
+The AI draft uses up to 12 chronological achievement examples and exact My Day task counts for the selected year, including recoverable in-memory changes. It can hallucinate or produce an incomplete reflection: verify it against the source facts. The downloadable year-end Markdown report includes all recorded achievements, task totals, and the clearly labeled AI draft; it is a report, not a replacement for the complete JSON backup. Reports remain available in memory until refreshed or the personal data/year changes; download ones you want to keep.
 
 ## Development
 
@@ -41,11 +53,25 @@ npm ci
 npm run dev
 npm test
 npm run typecheck
+npm run lint
+npm run format
+npm run format:check
+npm run check
 npm run build
 npm run preview
 ```
 
 Build/dev scripts copy the installed FFmpeg and ONNX runtime assets into ignored public directories. Runtime libraries are bundled locally; PDF, video, and AI engines load only when needed. FFmpeg includes GPL components such as libx264; review the upstream [FFmpeg.wasm licensing](https://github.com/ffmpegwasm/ffmpeg.wasm#license) before redistribution.
+
+ESLint checks TypeScript and React hooks; Prettier formats source and configuration files. Production builds enforce linting and formatting, so the existing Pages workflow enforces these checks too.
+
+### Source structure
+
+- `src/components/`: focused tool-dialog/catalog controls, daily task/details components, achievement forms/lists, and the cancellable year review.
+- `src/types/`: independent tool, processing, and personal-data interfaces.
+- `src/app-data.ts` and `src/app-data-context.tsx`: versioned validation, non-destructive migration, one shared saved dataset, and explicit storage errors.
+- `src/backup-controls.tsx`: reusable complete export/import with confirmation and legacy-backup support.
+- `src/tokens.css`: semantic light/dark design tokens; component styles use variables rather than their own color palettes.
 
 ## GitHub Pages
 

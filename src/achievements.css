@@ -1,0 +1,129 @@
+.achievements-page {
+  padding: 38px 0;
+}
+.achievement-save {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 20px 0;
+}
+.achievement-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr);
+  gap: 22px;
+  align-items: start;
+}
+.achievement-add {
+  margin-top: 18px;
+}
+.achievement-stats {
+  display: flex;
+  gap: 40px;
+  padding: 24px 0;
+}
+.achievement-stats div {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.achievement-stats strong {
+  font-size: 30px;
+  color: var(--accent);
+}
+.achievement-stats span {
+  color: var(--muted);
+  font-size: 11px;
+}
+.achievement-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.achievement-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 1px solid var(--border);
+  padding: 18px 0;
+}
+.achievement-list li div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.achievement-list time {
+  color: var(--muted);
+  font-size: 11px;
+}
+.achievement-list h3 {
+  font-size: 14px;
+  margin: 9px 0;
+}
+.achievement-list p {
+  font-size: 12px;
+  white-space: pre-wrap;
+  margin-top: 10px;
+  line-height: 1.8;
+}
+.achievement-category {
+  display: inline-block;
+  background: var(--accent-soft);
+  color: var(--accent);
+  padding: 5px 8px;
+  font-size: 10px;
+  border-radius: 4px;
+}
+.achievement-review {
+  margin-top: 20px;
+}
+.achievement-review h2 {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.achievement-review a {
+  color: var(--accent);
+  text-decoration: underline;
+}
+.achievement-report {
+  border-top: 1px solid var(--border);
+  padding-top: 20px;
+  margin-top: 20px;
+}
+.review-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.9;
+  font-size: 13px;
+  margin: 15px 0;
+}
+.achievement-report small {
+  color: var(--muted);
+  line-height: 1.8;
+}
+.achievement-report details {
+  margin: 18px 0;
+  font-size: 12px;
+}
+.achievement-report summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+.achievement-report pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.8;
+  padding: 15px;
+  background: var(--surface-alt);
+}
+.day-card-heading select {
+  padding: 8px;
+  margin-left: 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--text);
+}
+@media (max-width: 1000px) {
+  .achievement-layout {
+    grid-template-columns: 1fr;
+  }
+}

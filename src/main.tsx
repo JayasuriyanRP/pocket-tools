@@ -10,6 +10,7 @@ import {
   ChevronRight,
   FileText,
   Github,
+  Flower2,
   Heart,
   Image,
   IndianRupee,
@@ -47,6 +48,7 @@ const categoryIcons = [
   Archive,
   IndianRupee,
   Ruler,
+  Flower2,
 ];
 
 function pageFromHash(): PageView {

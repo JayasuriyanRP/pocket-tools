@@ -11,8 +11,43 @@ export const categories = [
   'Files',
   'Finance',
   'Workshop',
+  'Craft',
 ];
 export const tools: Tool[] = [
+  {
+    id: 'bath-soap-maker',
+    name: 'Bath soap maker',
+    category: 'Craft',
+    icon: 'flask',
+    description:
+      'Lye, water and oil amounts for cold-process bath soap, with local oils.',
+    tag: 'India',
+  },
+  {
+    id: 'ayurvedic-soap-maker',
+    name: 'Ayurvedic soap maker',
+    category: 'Craft',
+    icon: 'leaf',
+    description:
+      'Herbal soap recipes with neem, turmeric, sandalwood, tulsi and multani mitti.',
+    tag: 'India',
+  },
+  {
+    id: 'baking-converter',
+    name: 'Baking converter',
+    category: 'Craft',
+    icon: 'cake',
+    description: 'Cups to grams, oven temperature and cake tin size scaling.',
+  },
+  {
+    id: 'baking-recipes',
+    name: 'Baking recipes',
+    category: 'Craft',
+    icon: 'chef',
+    description:
+      'Eggless cakes, cookies and bread that scale to any batch size.',
+    tag: 'Offline',
+  },
   {
     id: 'woodworking-shop',
     name: 'Cabinet planner & cut list',

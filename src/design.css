@@ -294,3 +294,9 @@ textarea::placeholder {
 .settings-card + .settings-card {
   margin-top: 16px;
 }
+
+.tool-card[data-category='Craft'] {
+  --card-surface: var(--craft-card);
+  --card-border: var(--craft-card-border);
+  --card-ink: var(--craft-ink);
+}

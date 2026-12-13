@@ -14,67 +14,7 @@ import {
   sip,
   solveInterest,
 } from '../finance.ts';
-
-function Field({
-  label,
-  value,
-  onChange,
-  hint,
-  placeholder,
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  hint?: string;
-  placeholder?: string;
-}) {
-  return (
-    <label>
-      {label}
-      <input
-        type="number"
-        inputMode="decimal"
-        min="0"
-        step="any"
-        value={value}
-        placeholder={placeholder}
-        onChange={(event) => onChange(event.target.value)}
-      />
-      {hint && <small>{hint}</small>}
-    </label>
-  );
-}
-
-function Pick<T extends string>({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string;
-  value: T;
-  options: [T, string][];
-  onChange: (value: T) => void;
-}) {
-  return (
-    <label>
-      {label}
-      <select
-        value={value}
-        onChange={(event) => {
-          const next = options.find(([key]) => key === event.target.value);
-          if (next) onChange(next[0]);
-        }}
-      >
-        {options.map(([key, text]) => (
-          <option key={key} value={key}>
-            {text}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-}
+import { Field, Pick, Results, attempt, num } from './calc-ui.tsx';
 
 function Stat({
   label,
@@ -99,25 +39,6 @@ function parseMoney(text: string) {
   return Number(text.replace(/[^\d.-]/g, ''));
 }
 
-function Results({ error, children }: { error: string; children?: ReactNode }) {
-  return (
-    <div className="fin-results" role="status" aria-live="polite">
-      {error ? <p className="error">{error}</p> : children}
-    </div>
-  );
-}
-
-function attempt<T>(run: () => T): { value?: T; error: string } {
-  try {
-    return { value: run(), error: '' };
-  } catch (failure) {
-    return {
-      error: failure instanceof Error ? failure.message : 'Invalid input.',
-    };
-  }
-}
-
-const num = (text: string) => (text.trim() === '' ? NaN : Number(text));
 const optional = (text: string) =>
   text.trim() === '' ? undefined : Number(text);
 
@@ -611,9 +532,9 @@ function ChitCalculator() {
               Assumes a constant discount (none in the final month), commission
               deducted from the discount, the rest shared equally as dividend,
               and full subscription after you take the prize. Chit terms vary by
-              company and state, so check your agreement. The rate is the
-              yearly cost of taking the prize early instead of waiting for the
-              final month (when there is no discount); the last month has none.
+              company and state, so check your agreement. The rate is the yearly
+              cost of taking the prize early instead of waiting for the final
+              month (when there is no discount); the last month has none.
             </p>
           </>
         )}

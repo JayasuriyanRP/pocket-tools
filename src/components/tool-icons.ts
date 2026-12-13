@@ -3,7 +3,11 @@ import {
   AudioLines,
   Binary,
   Braces,
+  Cake,
   Calculator,
+  ChefHat,
+  FlaskConical,
+  Leaf,
   Crop,
   FileImage,
   Image,
@@ -30,6 +34,10 @@ import type { LucideIcon } from 'lucide-react';
 
 export const icons: Record<string, LucideIcon> = {
   calc: Calculator,
+  flask: FlaskConical,
+  leaf: Leaf,
+  cake: Cake,
+  chef: ChefHat,
   ruler: Ruler,
   drafting: PencilRuler,
   landmark: Landmark,

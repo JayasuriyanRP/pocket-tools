@@ -23,6 +23,7 @@ import { ExtendedOptions, TextOperation } from '../tool-options.tsx';
 import '../editor.css';
 import StudioEditorDialog from './studio-editor-dialog.tsx';
 import { FinanceToolDialog } from './finance-dialog.tsx';
+import { CraftToolDialog } from './craft-dialog.tsx';
 import { EmbedDialog } from './embed-dialog.tsx';
 
 const ImageEditor = lazy(() => import('./image-editor.tsx'));
@@ -41,6 +42,8 @@ function ImagePreview({ blob, name }: { blob: Blob; name: string }) {
 
 export function ToolDialog({ tool, close }: { tool: Tool; close: () => void }) {
   if (tool.embed) return <EmbedDialog tool={tool} close={close} />;
+  if (tool.category === 'Craft')
+    return <CraftToolDialog tool={tool} close={close} />;
   if (tool.category === 'Finance')
     return <FinanceToolDialog tool={tool} close={close} />;
   return tool.id === 'video-trim' || tool.id === 'audio-studio' ? (

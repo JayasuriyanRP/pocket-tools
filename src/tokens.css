@@ -39,6 +39,9 @@
   --finance-card: #e8f6ee;
   --finance-card-border: #a5d4b8;
   --finance-ink: #14633a;
+  --craft-card: #fdeee3;
+  --craft-card-border: #efb995;
+  --craft-ink: #9a4a14;
   --font-code:
     'Cascadia Code', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
   --font-sans: system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -98,4 +101,7 @@
   --finance-card: #0c1c14;
   --finance-card-border: #2c4d3a;
   --finance-ink: #9be0b5;
+  --craft-card: #1d130b;
+  --craft-card-border: #5a3a1e;
+  --craft-ink: #f0b88a;
 }

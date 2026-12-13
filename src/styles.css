@@ -494,7 +494,8 @@ main {
   color: var(--accent);
 }
 .files,
-.finance {
+.finance,
+.craft {
   background: var(--accent-soft);
   color: var(--accent);
 }

@@ -108,3 +108,19 @@ ESLint checks TypeScript and React hooks; Prettier formats source and configurat
 Push to `main` in `JayasuriyanRP/pocket-tools`, then select **Settings → Pages → Source → GitHub Actions**. The included workflow tests, builds, and deploys the site. It uses a unique artifact name for each run attempt and checks artifact availability up to 15 times at two-second intervals, with a one-minute step timeout. Relative asset URLs support a project subpath.
 
 Expected URL after successful deployment: `https://jayasuriyanrp.github.io/pocket-tools/`.
+
+## Sync between devices (optional)
+
+Settings → Sync lets you keep data in step across devices through your own Firebase project. Data is encrypted in the browser with a passphrase (PBKDF2 + AES-GCM) before upload; Firestore only holds an encrypted blob at `pocketTools/{uid}`.
+
+1. In the Firebase console, add a Web app and copy its config.
+2. Enable Authentication → Google, and add your site domain (for example `jayasuriyanrp.github.io`) to the authorized domains.
+3. Create a Firestore database with these rules:
+
+   ```
+   match /pocketTools/{uid} {
+     allow read, write: if request.auth != null && request.auth.uid == uid;
+   }
+   ```
+
+4. Paste the config into Settings → Sync on each device (or set `VITE_FIREBASE_CONFIG` at build time), sign in with Google and enter the same passphrase.

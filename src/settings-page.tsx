@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { DatabaseBackup, Settings, Type } from 'lucide-react';
 import { useAppData } from './app-data-context.tsx';
 import { BackupControls } from './backup-controls.tsx';
+import { SyncCard } from './sync-card.tsx';
 import './my-day.css';
 
 export function SettingsPage() {
@@ -70,6 +71,7 @@ export function SettingsPage() {
           </p>
         )}
       </section>
+      <SyncCard />
       <section className="settings-card" aria-label="Backup and restore">
         <h2>
           <DatabaseBackup size={20} /> Backup &amp; restore

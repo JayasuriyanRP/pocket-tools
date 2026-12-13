@@ -32,6 +32,7 @@ import { MyDay } from './my-day.tsx';
 import { AchievementsPage } from './achievements-page.tsx';
 import { ThemeSync } from './theme.tsx';
 import { SettingsPage } from './settings-page.tsx';
+import { SyncProvider } from './sync-context.tsx';
 import type { PageView } from './types/page.ts';
 import { AppDataProvider, useAppData } from './app-data-context.tsx';
 import './styles.css';
@@ -359,6 +360,8 @@ const root = document.getElementById('root');
 if (!root) throw new Error('Missing application root.');
 createRoot(root).render(
   <AppDataProvider>
-    <App />
+    <SyncProvider>
+      <App />
+    </SyncProvider>
   </AppDataProvider>,
 );

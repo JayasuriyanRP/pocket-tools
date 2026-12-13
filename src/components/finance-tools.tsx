@@ -601,7 +601,7 @@ function ChitCalculator() {
                     <td>
                       {row.annualRate === null
                         ? '—'
-                        : `${row.annualRate.toFixed(1)}% ${row.paid > row.received ? 'cost' : 'return'}`}
+                        : `${row.annualRate.toFixed(1)}% a year`}
                     </td>
                   </tr>
                 ))}
@@ -611,9 +611,9 @@ function ChitCalculator() {
               Assumes a constant discount (none in the final month), commission
               deducted from the discount, the rest shared equally as dividend,
               and full subscription after you take the prize. Chit terms vary by
-              company and state, so check your agreement. “Cost” is what an
-              early prize-taker effectively pays to borrow; “return” is what a
-              late taker earns.
+              company and state, so check your agreement. The rate is the
+              yearly cost of taking the prize early instead of waiting for the
+              final month (when there is no discount); the last month has none.
             </p>
           </>
         )}

@@ -210,7 +210,7 @@ function irr(flows: number[]) {
   const npv = (rate: number) =>
     flows.reduce((sum, flow, index) => sum + flow / (1 + rate) ** index, 0);
   let low = -0.9;
-  let high = 1;
+  let high = 100;
   if (npv(low) * npv(high) > 0) return null;
   for (let i = 0; i < 200; i++) {
     const mid = (low + high) / 2;
@@ -248,20 +248,27 @@ export function chitFund(input: ChitInput) {
       installment: subscription - dividend,
     };
   });
-  const outcomes = auctions.map((win) => {
-    const installments = auctions.map((month) =>
+  const installmentsFor = (win: (typeof auctions)[number]) =>
+    auctions.map((month) =>
       month.month < win.month ? month.installment : subscription,
     );
-    const flows = installments.map(
+  const flowsFor = (win: (typeof auctions)[number]) =>
+    installmentsFor(win).map(
       (paid, index) =>
         -paid + (index + 1 === win.month ? value - win.discount : 0),
     );
-    const paid = installments.reduce((sum, amount) => sum + amount, 0);
-    const monthlyRate = irr(flows);
+  // Compared with waiting for the final month, taking the prize early is a
+  // loan: cash arrives now and extra money is repaid later (one sign change).
+  const waiting = flowsFor(auctions[months - 1]);
+  const outcomes = auctions.map((win) => {
+    const monthlyRate =
+      win.month === months
+        ? null
+        : irr(flowsFor(win).map((flow, index) => flow - waiting[index]));
     return {
       month: win.month,
       received: value - win.discount,
-      paid,
+      paid: installmentsFor(win).reduce((sum, amount) => sum + amount, 0),
       annualRate:
         monthlyRate === null ? null : ((1 + monthlyRate) ** 12 - 1) * 100,
     };

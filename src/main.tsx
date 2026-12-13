@@ -12,6 +12,7 @@ import {
   Github,
   Heart,
   Image,
+  IndianRupee,
   Layers,
   Menu,
   ShieldCheck,
@@ -43,6 +44,7 @@ const categoryIcons = [
   AudioLines,
   Braces,
   Archive,
+  IndianRupee,
 ];
 
 function pageFromHash(): PageView {

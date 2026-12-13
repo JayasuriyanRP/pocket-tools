@@ -493,7 +493,8 @@ main {
   background: var(--accent-soft);
   color: var(--accent);
 }
-.files {
+.files,
+.finance {
   background: var(--accent-soft);
   color: var(--accent);
 }

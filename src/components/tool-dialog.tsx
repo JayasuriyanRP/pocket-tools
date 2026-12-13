@@ -22,6 +22,7 @@ import { icons } from './tool-icons.ts';
 import { ExtendedOptions, TextOperation } from '../tool-options.tsx';
 import '../editor.css';
 import StudioEditorDialog from './studio-editor-dialog.tsx';
+import { FinanceToolDialog } from './finance-dialog.tsx';
 
 const ImageEditor = lazy(() => import('./image-editor.tsx'));
 const PDFEditor = lazy(() => import('./pdf-editor.tsx'));
@@ -38,6 +39,8 @@ function ImagePreview({ blob, name }: { blob: Blob; name: string }) {
 }
 
 export function ToolDialog({ tool, close }: { tool: Tool; close: () => void }) {
+  if (tool.category === 'Finance')
+    return <FinanceToolDialog tool={tool} close={close} />;
   return tool.id === 'video-trim' || tool.id === 'audio-studio' ? (
     <StudioEditorDialog tool={tool} close={close} />
   ) : (

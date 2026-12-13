@@ -9,6 +9,7 @@ export const categories = [
   'Audio',
   'Text & code',
   'Files',
+  'Finance',
 ];
 export const tools: Tool[] = [
   {
@@ -139,6 +140,72 @@ export const tools: Tool[] = [
     description: 'Bundle files or compress them individually.',
     accept: '*',
     multiple: true,
+  },
+  {
+    id: 'emi-calculator',
+    name: 'EMI calculator',
+    category: 'Finance',
+    icon: 'landmark',
+    description: 'Home, car, or personal loan EMI with a year-wise breakup.',
+    tag: 'India',
+  },
+  {
+    id: 'sip-calculator',
+    name: 'SIP calculator',
+    category: 'Finance',
+    icon: 'trend',
+    description: 'Mutual fund SIP returns, with optional yearly step-up.',
+    tag: 'India',
+  },
+  {
+    id: 'interest-solver',
+    name: 'Principal, rate & maturity',
+    category: 'Finance',
+    icon: 'percent',
+    description:
+      'Solve for principal, interest rate, time, or maturity. Includes CAGR.',
+  },
+  {
+    id: 'deposit-calculator',
+    name: 'FD & RD calculator',
+    category: 'Finance',
+    icon: 'rupee',
+    description:
+      'Fixed and recurring deposit maturity with bank-style compounding.',
+    tag: 'India',
+  },
+  {
+    id: 'ppf-calculator',
+    name: 'PPF calculator',
+    category: 'Finance',
+    icon: 'rupee',
+    description: 'Public Provident Fund maturity over 15 years or more.',
+    tag: 'India',
+  },
+  {
+    id: 'gst-calculator',
+    name: 'GST calculator',
+    category: 'Finance',
+    icon: 'receipt',
+    description: 'Add or remove GST, with CGST, SGST, and IGST split.',
+    tag: 'India',
+  },
+  {
+    id: 'chit-fund-calculator',
+    name: 'Chit fund calculator',
+    category: 'Finance',
+    icon: 'users',
+    description:
+      'Dividend, instalments, and the effective rate for each prize month.',
+    tag: 'India',
+  },
+  {
+    id: 'income-tax-calculator',
+    name: 'Income tax calculator',
+    category: 'Finance',
+    icon: 'calc',
+    description: 'Compare the old and new tax regimes in seconds.',
+    tag: 'India',
   },
 ];
 

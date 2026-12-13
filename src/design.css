@@ -152,6 +152,11 @@ dialog::backdrop {
   --card-border: var(--text-card-border);
   --card-ink: var(--text-ink);
 }
+.tool-card[data-category='Finance'] {
+  --card-surface: var(--finance-card);
+  --card-border: var(--finance-card-border);
+  --card-ink: var(--finance-ink);
+}
 .tool-card[data-category='Files'] {
   --card-surface: var(--files-card);
   --card-border: var(--files-card-border);

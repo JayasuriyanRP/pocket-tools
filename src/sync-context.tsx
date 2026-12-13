@@ -104,6 +104,38 @@ const loadKey = (uid: string) =>
   keyStore<CryptoKey | undefined>((store) => store.get(uid));
 const dropKey = (uid: string) => keyStore((store) => store.delete(uid));
 
+// The SDK reports most setup problems as "client is offline"; ask the REST API for the real cause.
+async function explain(
+  failure: unknown,
+  config: FirebaseOptions | null,
+  user: User | null,
+) {
+  const text = failure instanceof Error ? failure.message : 'Sync failed.';
+  if (!/offline|unavailable/i.test(text) || !config || !user) return text;
+  const project = config.projectId ?? '';
+  const console = `https://console.firebase.google.com/project/${project}/firestore`;
+  try {
+    const response = await fetch(
+      `https://firestore.googleapis.com/v1/projects/${project}/databases/(default)/documents/${collection}/${user.uid}`,
+      { headers: { Authorization: `Bearer ${await user.getIdToken()}` } },
+    );
+    const body = await response.text();
+    if (response.ok || response.status === 404) {
+      if (/database .* does not exist|NOT_FOUND.*database/i.test(body))
+        return `No Firestore database found in project "${project}". Create one with the default ID in Firebase console → Build → Firestore Database (${console}), then try again.`;
+      if (response.ok || /document/i.test(body))
+        return 'Firestore is reachable, but the live connection was blocked. Turn off ad-blockers or privacy extensions for this site (they often block firestore.googleapis.com), then reload.';
+    }
+    if (/SERVICE_DISABLED|has not been used|is disabled/i.test(body))
+      return `The Cloud Firestore API is not enabled for "${project}". Create the Firestore database in the Firebase console (${console}), wait a minute, then try again.`;
+    if (response.status === 403)
+      return 'Firestore rejected the request. Publish the security rules from the README so signed-in users can read and write pocketTools/{uid}.';
+    return `Firestore returned ${response.status}: ${body.slice(0, 200)}`;
+  } catch {
+    return 'Cannot reach firestore.googleapis.com. Check your connection and turn off ad-blockers or privacy extensions for this site, then reload.';
+  }
+}
+
 interface SyncContext {
   status: SyncStatus;
   message: string;
@@ -136,9 +168,12 @@ export function SyncProvider({ children }: { children: ReactNode }) {
   const meta = useRef(readMeta());
   latest.current = data;
 
+  const context = useRef({ config, user });
+  context.current = { config, user };
   const fail = useCallback((failure: unknown) => {
     setStatus('error');
-    setMessage(failure instanceof Error ? failure.message : 'Sync failed.');
+    const { config, user } = context.current;
+    void explain(failure, config, user).then(setMessage);
   }, []);
 
   const push = useCallback(async () => {
@@ -340,10 +375,12 @@ export function SyncProvider({ children }: { children: ReactNode }) {
       try {
         if (passphrase.length < 8)
           throw new Error('Use a passphrase of at least 8 characters.');
-        if (!salt.current) salt.current = newSalt();
-        const derived = await deriveKey(passphrase, salt.current);
         const { doc, getDoc } = await import('firebase/firestore');
         const snap = await getDoc(doc(live.db, collection, user.uid));
+        salt.current = snap.exists()
+          ? (snap.data() as RemoteDoc).salt
+          : salt.current || newSalt();
+        const derived = await deriveKey(passphrase, salt.current);
         if (snap.exists()) await open(derived, snap.data() as RemoteDoc);
         key.current = derived;
         await saveKey(user.uid, derived);
@@ -355,11 +392,8 @@ export function SyncProvider({ children }: { children: ReactNode }) {
           else await push();
         } else await push();
       } catch (failure) {
-        fail(failure);
         setStatus('locked');
-        setMessage(
-          failure instanceof Error ? failure.message : 'Unlock failed.',
-        );
+        setMessage(await explain(failure, config, user));
       }
     },
     async choose(source) {

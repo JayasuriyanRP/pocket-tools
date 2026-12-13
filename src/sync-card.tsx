@@ -31,7 +31,7 @@ export function SyncCard() {
         </p>
       )}
       {sync.status === 'unconfigured' && (
-        <div className="settings-fields">
+        <div className="sync-form">
           <label>
             Firebase web app config
             <textarea
@@ -59,7 +59,7 @@ export function SyncCard() {
       )}
       {sync.status === 'locked' && (
         <form
-          className="settings-fields"
+          className="sync-form"
           onSubmit={(event) => {
             event.preventDefault();
             void sync.unlock(passphrase).then(() => setPassphrase(''));
@@ -101,26 +101,25 @@ export function SyncCard() {
           </button>
         </div>
       )}
-      {(sync.status === 'synced' ||
-        sync.status === 'syncing' ||
-        sync.status === 'error') &&
-        sync.email && (
+      {sync.status !== 'unconfigured' && (
+        <div className="day-backups">
+          {sync.email && (
+            <button
+              className="secondary-button"
+              onClick={() => void sync.signOut()}
+            >
+              Sign out and stop syncing
+            </button>
+          )}
           <button
             className="secondary-button"
-            onClick={() => void sync.signOut()}
+            onClick={() => {
+              void sync.signOut().then(sync.clearConfig);
+            }}
           >
-            Sign out and stop syncing
+            Remove Firebase config
           </button>
-        )}
-      {sync.status !== 'unconfigured' && (
-        <button
-          className="secondary-button"
-          onClick={() => {
-            void sync.signOut().then(sync.clearConfig);
-          }}
-        >
-          Remove Firebase config
-        </button>
+        </div>
       )}
       <p className="hint">
         Changes upload automatically a couple of seconds after you edit, and the

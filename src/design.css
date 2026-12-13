@@ -300,3 +300,30 @@ textarea::placeholder {
   --card-border: var(--craft-card-border);
   --card-ink: var(--craft-ink);
 }
+
+.sync-form {
+  display: grid;
+  gap: var(--space-sm);
+  max-width: 520px;
+  margin-bottom: var(--space-md);
+}
+.sync-form label {
+  display: grid;
+  gap: var(--space-sm);
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.sync-form input,
+.sync-form textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-sm);
+  background: var(--surface-alt);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font: inherit;
+}
+.sync-form .primary-button {
+  justify-self: start;
+}

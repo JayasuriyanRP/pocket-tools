@@ -37,7 +37,9 @@ const configKey = 'pocket-sync-config';
 const metaKey = 'pocket-sync-meta';
 const collection = 'pocketTools';
 
-export function parseFirebaseConfig(text: string): FirebaseOptions {
+export type SyncConfig = FirebaseOptions & { databaseId: string };
+
+export function parseFirebaseConfig(text: string): SyncConfig {
   const pairs = [...text.matchAll(/["']?(\w+)["']?\s*:\s*["']([^"']*)["']/g)];
   const values = Object.fromEntries(pairs.map((pair) => [pair[1], pair[2]]));
   if (!values.apiKey || !values.projectId || !values.appId)
@@ -47,9 +49,10 @@ export function parseFirebaseConfig(text: string): FirebaseOptions {
     appId: values.appId,
     projectId: values.projectId,
     authDomain: values.authDomain || `${values.projectId}.firebaseapp.com`,
+    databaseId: values.databaseId || '(default)',
   };
 }
-function storedConfig(): FirebaseOptions | null {
+function storedConfig(): SyncConfig | null {
   try {
     const text =
       localStorage.getItem(configKey) ??
@@ -107,32 +110,58 @@ const dropKey = (uid: string) => keyStore((store) => store.delete(uid));
 // The SDK reports most setup problems as "client is offline"; ask the REST API for the real cause.
 async function explain(
   failure: unknown,
-  config: FirebaseOptions | null,
+  config: SyncConfig | null,
   user: User | null,
-) {
+): Promise<{ text: string; databaseId?: string }> {
   const text = failure instanceof Error ? failure.message : 'Sync failed.';
-  if (!/offline|unavailable/i.test(text) || !config || !user) return text;
+  if (!/offline|unavailable/i.test(text) || !config || !user) return { text };
   const project = config.projectId ?? '';
   const console = `https://console.firebase.google.com/project/${project}/firestore`;
   try {
-    const response = await fetch(
-      `https://firestore.googleapis.com/v1/projects/${project}/databases/(default)/documents/${collection}/${user.uid}`,
-      { headers: { Authorization: `Bearer ${await user.getIdToken()}` } },
-    );
-    const body = await response.text();
-    if (response.ok || response.status === 404) {
-      if (/database .* does not exist|NOT_FOUND.*database/i.test(body))
-        return `No Firestore database found in project "${project}". Create one with the default ID in Firebase console → Build → Firestore Database (${console}), then try again.`;
-      if (response.ok || /document/i.test(body))
-        return 'Firestore is reachable, but the live connection was blocked. Turn off ad-blockers or privacy extensions for this site (they often block firestore.googleapis.com), then reload.';
+    const token = await user.getIdToken();
+    const probe = async (database: string) => {
+      const response = await fetch(
+        `https://firestore.googleapis.com/v1/projects/${project}/databases/${encodeURIComponent(database)}/documents/${collection}/${user.uid}`,
+        { headers: { Authorization: `Bearer ${token}` } },
+      );
+      const body = await response.text();
+      const missing =
+        response.status === 404 &&
+        /database .* does not exist|NOT_FOUND.*database/i.test(body);
+      return { response, body, missing };
+    };
+    const { response, body, missing } = await probe(config.databaseId);
+    if (missing) {
+      // The console makes it easy to name the database "default" instead of "(default)".
+      const alternate = config.databaseId === '(default)' ? 'default' : '';
+      if (alternate && !(await probe(alternate)).missing)
+        return {
+          text: `Found your Firestore database under the ID "${alternate}". Switched to it — enter your passphrase again.`,
+          databaseId: alternate,
+        };
+      return {
+        text: `No Firestore database "${config.databaseId}" in project "${project}". Create one in Firebase console → Build → Firestore Database (${console}), or add databaseId: "<your database id>" to the config.`,
+      };
     }
+    if (response.ok || response.status === 404)
+      return {
+        text: 'Firestore is reachable, but the live connection was blocked. Turn off ad-blockers or privacy extensions for this site (they often block firestore.googleapis.com), then reload.',
+      };
     if (/SERVICE_DISABLED|has not been used|is disabled/i.test(body))
-      return `The Cloud Firestore API is not enabled for "${project}". Create the Firestore database in the Firebase console (${console}), wait a minute, then try again.`;
+      return {
+        text: `The Cloud Firestore API is not enabled for "${project}". Create the Firestore database in the Firebase console (${console}), wait a minute, then try again.`,
+      };
     if (response.status === 403)
-      return 'Firestore rejected the request. Publish the security rules from the README so signed-in users can read and write pocketTools/{uid}.';
-    return `Firestore returned ${response.status}: ${body.slice(0, 200)}`;
+      return {
+        text: 'Firestore rejected the request. Publish the security rules from the README so signed-in users can read and write pocketTools/{uid}.',
+      };
+    return {
+      text: `Firestore returned ${response.status}: ${body.slice(0, 200)}`,
+    };
   } catch {
-    return 'Cannot reach firestore.googleapis.com. Check your connection and turn off ad-blockers or privacy extensions for this site, then reload.';
+    return {
+      text: 'Cannot reach firestore.googleapis.com. Check your connection and turn off ad-blockers or privacy extensions for this site, then reload.',
+    };
   }
 }
 
@@ -170,11 +199,26 @@ export function SyncProvider({ children }: { children: ReactNode }) {
 
   const context = useRef({ config, user });
   context.current = { config, user };
-  const fail = useCallback((failure: unknown) => {
-    setStatus('error');
+  const report = useCallback(async (failure: unknown) => {
     const { config, user } = context.current;
-    void explain(failure, config, user).then(setMessage);
+    const result = await explain(failure, config, user);
+    if (result.databaseId && config) {
+      const next = { ...config, databaseId: result.databaseId };
+      localStorage.setItem(configKey, JSON.stringify(next));
+      setConfig(next);
+    }
+    setMessage(result.text);
+    return result;
   }, []);
+  const fail = useCallback(
+    (failure: unknown) => {
+      setStatus('error');
+      void report(failure).then((result) => {
+        if (result.databaseId) setStatus('locked');
+      });
+    },
+    [report],
+  );
 
   const push = useCallback(async () => {
     const live = firebase.current;
@@ -230,7 +274,10 @@ export function SyncProvider({ children }: { children: ReactNode }) {
         const app: FirebaseApp =
           getApps()[0] ?? initializeApp(config, 'pocket-tools');
         const auth = authApi.getAuth(app);
-        firebase.current = { auth, db: getFirestore(app) };
+        firebase.current = {
+          auth,
+          db: getFirestore(app, config.databaseId),
+        };
         off = authApi.onAuthStateChanged(auth, (next) => {
           if (cancelled) return;
           setUser(next);
@@ -393,7 +440,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
         } else await push();
       } catch (failure) {
         setStatus('locked');
-        setMessage(await explain(failure, config, user));
+        await report(failure);
       }
     },
     async choose(source) {

@@ -123,4 +123,5 @@ Settings → Sync lets you keep data in step across devices through your own Fir
    }
    ```
 
-4. Paste the config into Settings → Sync on each device (or set `VITE_FIREBASE_CONFIG` at build time), sign in with Google and enter the same passphrase.
+4. If your database ID is not `(default)` (the console URL shows `/databases/-default-/` for the default one), add `databaseId: "your-id"` to the config. The app also detects a database named `default` automatically.
+5. Paste the config into Settings → Sync on each device (or set `VITE_FIREBASE_CONFIG` at build time), sign in with Google and enter the same passphrase.

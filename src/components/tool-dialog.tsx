@@ -21,12 +21,11 @@ import { download, formatBytes, transformText } from '../utils.ts';
 import { icons } from './tool-icons.ts';
 import { ExtendedOptions, TextOperation } from '../tool-options.tsx';
 import '../editor.css';
-import VideoEditorDialog from './video-editor-dialog.tsx';
+import StudioEditorDialog from './studio-editor-dialog.tsx';
 
 const ImageEditor = lazy(() => import('./image-editor.tsx'));
 const PDFEditor = lazy(() => import('./pdf-editor.tsx'));
 const QREditor = lazy(() => import('./qr-editor.tsx'));
-const MediaTrimmer = lazy(() => import('./media-trimmer.tsx'));
 
 function ImagePreview({ blob, name }: { blob: Blob; name: string }) {
   const [url, setUrl] = useState('');
@@ -39,10 +38,34 @@ function ImagePreview({ blob, name }: { blob: Blob; name: string }) {
 }
 
 export function ToolDialog({ tool, close }: { tool: Tool; close: () => void }) {
-  return tool.id === 'video-trim' ? (
-    <VideoEditorDialog tool={tool} close={close} />
+  return tool.id === 'video-trim' || tool.id === 'audio-studio' ? (
+    <StudioEditorDialog tool={tool} close={close} />
   ) : (
     <ProcessingToolDialog tool={tool} close={close} />
+  );
+}
+
+function FileDownload({ file }: { file: OutputFile }) {
+  return (
+    <div className="result-file">
+      <div>
+        <strong>{file.name}</strong>
+        <small>
+          {formatBytes(file.blob.size)}
+          {file.originalSize !== undefined &&
+            (file.blob.size < file.originalSize
+              ? ` · ${Math.round((1 - file.blob.size / file.originalSize) * 100)}% smaller`
+              : ' · not smaller than the original')}
+        </small>
+      </div>
+      <button
+        className="secondary-button"
+        onClick={() => download(file.blob, file.name)}
+        aria-label={`Download ${file.name}`}
+      >
+        <ArrowDownToLine size={16} /> Download
+      </button>
+    </div>
   );
 }
 
@@ -92,6 +115,15 @@ function ProcessingToolDialog({
   const isMedia = tool.category === 'Video' || tool.category === 'Audio';
   const hasEditor = (isImage && !isBackground) || tool.category === 'PDFs';
   const Icon = icons[tool.icon];
+  function toggleEditing() {
+    if (
+      editing &&
+      !window.confirm('Leave the editor? Unexported edits will be discarded.')
+    )
+      return;
+    setEditing(!editing);
+    setResult(null);
+  }
 
   useEffect(() => {
     const previous = document.activeElement;
@@ -114,7 +146,7 @@ function ProcessingToolDialog({
     };
   }, [editing]);
 
-  function choose(list: FileList | null) {
+  function choose(list: FileList | File[] | null) {
     if (!list) return;
     const selected = Array.from(list);
     setError('');
@@ -234,6 +266,31 @@ function ProcessingToolDialog({
           <h2>{tool.name}</h2>
           <p>{tool.description}</p>
         </div>
+        {hasEditor && tool.id !== 'pdf-editor' && (
+          <button
+            className="secondary-button"
+            disabled={busy}
+            aria-pressed={!editing}
+            onClick={toggleEditing}
+          >
+            {editing ? 'Batch mode' : 'Editor mode'}
+          </button>
+        )}
+        {editing && Array.isArray(result) && result.length > 0 && (
+          <details className="editor-downloads">
+            <summary>Downloads ({result.length})</summary>
+            <div className="editor-download-list">
+              {result.map((file, i) => (
+                <FileDownload key={i} file={file} />
+              ))}
+              {result.length > 1 && (
+                <button className="secondary-button" onClick={downloadAll}>
+                  Download all as ZIP
+                </button>
+              )}
+            </div>
+          </details>
+        )}
         <button
           className="icon-button close"
           onClick={close}
@@ -244,39 +301,12 @@ function ProcessingToolDialog({
         </button>
       </div>
       <div className="dialog-content">
-        <div className="private-note">
-          <ShieldCheck size={16} /> Your files stay on your device. Always.
-        </div>
-        {hasEditor && tool.id !== 'pdf-editor' && (
-          <div className="editor-toolbar">
-            <button
-              className="secondary-button"
-              disabled={busy}
-              aria-pressed={editing}
-              onClick={() => {
-                if (
-                  editing &&
-                  !window.confirm(
-                    'Leave the editor? Unexported edits will be discarded.',
-                  )
-                )
-                  return;
-                setEditing(!editing);
-                setResult(null);
-              }}
-            >
-              {editing
-                ? 'Batch convert/compress originals'
-                : 'Open interactive editor'}
-            </button>
-            {editing && (
-              <span className="hint">
-                Editor changes stay in memory until exported.
-              </span>
-            )}
+        {!editing && (
+          <div className="private-note">
+            <ShieldCheck size={16} /> Your files stay on your device. Always.
           </div>
         )}
-        {!isQR && (
+        {!isQR && !(editing && isImage) && (
           <details
             className={editing ? 'editor-source' : 'simple-source'}
             open={!editing || !files.length}
@@ -475,21 +505,6 @@ function ProcessingToolDialog({
                   )}
                   {!editing && (
                     <>
-                      {tool.id.endsWith('-trim') && isMedia && files[0] && (
-                        <Suspense
-                          fallback={
-                            <p role="status">Loading media preview...</p>
-                          }
-                        >
-                          <MediaTrimmer
-                            key={selectionVersion}
-                            file={files[0]}
-                            options={options}
-                            change={setOptions}
-                            disabled={busy}
-                          />
-                        </Suspense>
-                      )}
                       <ExtendedOptions
                         id={tool.id}
                         options={options}
@@ -550,11 +565,11 @@ function ProcessingToolDialog({
             <QREditor result={setResult} changed={clearResult} />
           </Suspense>
         )}
-        {editing && files.length > 0 && (
+        {editing && !isQR && (isImage || files.length > 0) && (
           <Suspense fallback={<p role="status">Loading local editor...</p>}>
             {isImage ? (
               <ImageEditor
-                open={openSource}
+                imported={(file) => choose([file])}
                 key={selectionVersion}
                 files={files}
                 options={options}
@@ -611,7 +626,7 @@ function ProcessingToolDialog({
         <p className="status" role="status" aria-live="polite">
           {status}
         </p>
-        {result !== null && (
+        {!editing && result !== null && (
           <div className="results">
             <h3>
               <Check size={18} /> Ready to go
@@ -654,25 +669,7 @@ function ProcessingToolDialog({
                     <ImagePreview key={i} blob={file.blob} name={file.name} />
                   ))}
                 {result.map((file, i) => (
-                  <div className="result-file" key={i}>
-                    <div>
-                      <strong>{file.name}</strong>
-                      <small>
-                        {formatBytes(file.blob.size)}
-                        {file.originalSize !== undefined &&
-                          (file.blob.size < file.originalSize
-                            ? ` · ${Math.round((1 - file.blob.size / file.originalSize) * 100)}% smaller`
-                            : ' · not smaller than the original')}
-                      </small>
-                    </div>
-                    <button
-                      className="secondary-button"
-                      onClick={() => download(file.blob, file.name)}
-                      aria-label={`Download ${file.name}`}
-                    >
-                      <ArrowDownToLine size={16} /> Download
-                    </button>
-                  </div>
+                  <FileDownload key={i} file={file} />
                 ))}
                 {result.length > 1 && (
                   <button className="secondary-button" onClick={downloadAll}>

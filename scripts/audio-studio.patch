@@ -1,0 +1,283 @@
+diff --git a/src/audio-studio/index.html b/src/audio-studio/index.html
+index a6ba9185..d86d173b 100644
+--- a/src/audio-studio/index.html
++++ b/src/audio-studio/index.html
+@@ -33,13 +33,6 @@
+     <meta name="mobile-web-app-capable" content="yes" />
+     <meta name="apple-mobile-web-app-capable" content="yes" />
+     <meta name="apple-mobile-web-app-title" content="Audio Studio" />
+-    <script src="https://js.puter.com/v2/"></script>
+-    <!-- Privacy-friendly analytics by Plausible -->
+-    <script async src="https://plausible.io/js/pa-4xPTn6Ws6hJqP_vs-99Yy.js"></script>
+-    <script>
+-      window.plausible=window.plausible||function(){(plausible.q=plausible.q||[]).push(arguments)},plausible.init=plausible.init||function(i){plausible.o=i||{}};
+-      plausible.init()
+-    </script>
+   </head>
+   <body>
+     <div id="app" class="app"></div>
+diff --git a/src/audio-studio/package-lock.json b/src/audio-studio/package-lock.json
+index 656533eb..ccaf0672 100644
+--- a/src/audio-studio/package-lock.json
++++ b/src/audio-studio/package-lock.json
+@@ -161,7 +161,6 @@
+         }
+       ],
+       "license": "MIT",
+-      "peer": true,
+       "engines": {
+         "node": ">=20.19.0"
+       },
+@@ -210,7 +209,6 @@
+         }
+       ],
+       "license": "MIT",
+-      "peer": true,
+       "engines": {
+         "node": ">=20.19.0"
+       }
+@@ -558,36 +556,6 @@
+       "dev": true,
+       "license": "MIT"
+     },
+-    "node_modules/@types/node": {
+-      "version": "26.0.1",
+-      "resolved": "https://registry.npmjs.org/@types/node/-/node-26.0.1.tgz",
+-      "integrity": "sha512-fc3KiUoBt6kie0N9bIW3E47vZsuaMf0PM2AaUpLCLT0s/LvX1nxAim6Fc049cNxODPpGm6qRAuUOB86SkRuPQw==",
+-      "dev": true,
+-      "license": "MIT",
+-      "optional": true,
+-      "dependencies": {
+-        "undici-types": "~8.3.0"
+-      }
+-    },
+-    "node_modules/@types/whatwg-mimetype": {
+-      "version": "3.0.2",
+-      "resolved": "https://registry.npmjs.org/@types/whatwg-mimetype/-/whatwg-mimetype-3.0.2.tgz",
+-      "integrity": "sha512-c2AKvDT8ToxLIOUlN51gTiHXflsfIFisS4pO7pDPoKouJCESkhZnEy623gwP9laCy5lnLDAw1vAzu2vM2YLOrA==",
+-      "dev": true,
+-      "license": "MIT",
+-      "optional": true
+-    },
+-    "node_modules/@types/ws": {
+-      "version": "8.18.1",
+-      "resolved": "https://registry.npmjs.org/@types/ws/-/ws-8.18.1.tgz",
+-      "integrity": "sha512-ThVF6DCVhA8kUGy+aazFQ4kXQ7E1Ty7A3ypFOe0IcJV8O/M511G99AW24irKrW56Wt44yG9+ij8FaqoBGkuBXg==",
+-      "dev": true,
+-      "license": "MIT",
+-      "optional": true,
+-      "dependencies": {
+-        "@types/node": "*"
+-      }
+-    },
+     "node_modules/@vitest/mocker": {
+       "version": "5.0.3",
+       "resolved": "https://registry.npmjs.org/@vitest/mocker/-/mocker-5.0.3.tgz",
+@@ -646,20 +614,6 @@
+         "require-from-string": "^2.0.2"
+       }
+     },
+-    "node_modules/buffer-image-size": {
+-      "version": "0.6.4",
+-      "resolved": "https://registry.npmjs.org/buffer-image-size/-/buffer-image-size-0.6.4.tgz",
+-      "integrity": "sha512-nEh+kZOPY1w+gcCMobZ6ETUp9WfibndnosbpwB1iJk/8Gt5ZF2bhS6+B6bPYz424KtwsR6Rflc3tCz1/ghX2dQ==",
+-      "dev": true,
+-      "license": "MIT",
+-      "optional": true,
+-      "dependencies": {
+-        "@types/node": "*"
+-      },
+-      "engines": {
+-        "node": ">=4.0"
+-      }
+-    },
+     "node_modules/chai": {
+       "version": "6.3.0",
+       "resolved": "https://registry.npmjs.org/chai/-/chai-6.3.0.tgz",
+@@ -725,20 +679,6 @@
+         "node": ">=8"
+       }
+     },
+-    "node_modules/entities": {
+-      "version": "7.0.1",
+-      "resolved": "https://registry.npmjs.org/entities/-/entities-7.0.1.tgz",
+-      "integrity": "sha512-TWrgLOFUQTH994YUyl1yT4uyavY5nNB5muff+RtWaqNVCAK408b5ZnnbNAUEWLTCpum9w6arT70i1XdQ4UeOPA==",
+-      "dev": true,
+-      "license": "BSD-2-Clause",
+-      "optional": true,
+-      "engines": {
+-        "node": ">=0.12"
+-      },
+-      "funding": {
+-        "url": "https://github.com/fb55/entities?sponsor=1"
+-      }
+-    },
+     "node_modules/es-module-lexer": {
+       "version": "2.3.2",
+       "resolved": "https://registry.npmjs.org/es-module-lexer/-/es-module-lexer-2.3.2.tgz",
+@@ -1235,7 +1175,6 @@
+       "integrity": "sha512-qcJu88Q2IWqJsDD529JKMdwGm/dvInW4HvQnRwiH9JtihJvzGOscDtHE3x1pBKeUOTysQ8kVmLnJ2kJu7yhcGA==",
+       "dev": true,
+       "license": "MIT",
+-      "peer": true,
+       "engines": {
+         "node": ">=12"
+       },
+@@ -1440,30 +1379,21 @@
+       }
+     },
+     "node_modules/undici": {
+-      "version": "8.11.2",
+-      "resolved": "https://registry.npmjs.org/undici/-/undici-8.11.2.tgz",
+-      "integrity": "sha512-u4UB2/IrKdU6lFxumHmmo1a3fCQO5tzQllRorfoRS63txhrB7xTpSn1PftwC4qEHkOaqP95fCWW4lJzwErwzhQ==",
++      "version": "8.14.1",
++      "resolved": "https://syskronx.jfrog.io/syskronx/api/npm/npm/undici/-/undici-8.14.1.tgz",
++      "integrity": "sha512-mZ8eZekRw1Cv94xAigmXNwZJqvLz8VSt4w61TYkf61twqjTMog818vNzOIbnnuUeyWE5VrKQHG3607WVwRHEGQ==",
+       "dev": true,
+       "license": "MIT",
+       "engines": {
+         "node": ">=22.19.0"
+       }
+     },
+-    "node_modules/undici-types": {
+-      "version": "8.3.0",
+-      "resolved": "https://registry.npmjs.org/undici-types/-/undici-types-8.3.0.tgz",
+-      "integrity": "sha512-j375ScV60dom+YkPFIfTLcOiPxkN/buHz5GobjLhixFuANaNs3C9l4GmrWqejgXWJ7BbJcFYpTEUkS1Ge8bpZQ==",
+-      "dev": true,
+-      "license": "MIT",
+-      "optional": true
+-    },
+     "node_modules/vite": {
+       "version": "8.3.4",
+       "resolved": "https://registry.npmjs.org/vite/-/vite-8.3.4.tgz",
+       "integrity": "sha512-IftLE8phJhdNRIGNEV4JCCvfNScoZQVfcXaN8TQropWGJtOHcu+iAB9pHcuGvmEb/kddw0LBe/jS8ztdC6xdiQ==",
+       "dev": true,
+       "license": "MIT",
+-      "peer": true,
+       "dependencies": {
+         "lightningcss": "^1.33.0",
+         "picomatch": "^4.0.7",
+@@ -1642,17 +1572,6 @@
+         "node": ">=20"
+       }
+     },
+-    "node_modules/whatwg-mimetype": {
+-      "version": "3.0.0",
+-      "resolved": "https://registry.npmjs.org/whatwg-mimetype/-/whatwg-mimetype-3.0.0.tgz",
+-      "integrity": "sha512-nt+N2dzIutVRxARx1nghPKGv1xHikU7HKdfafKkLNLindmPU/ch3U31NOCGGA/dmPcmb1VlofO0vnKAcsm0o/Q==",
+-      "dev": true,
+-      "license": "MIT",
+-      "optional": true,
+-      "engines": {
+-        "node": ">=12"
+-      }
+-    },
+     "node_modules/whatwg-url": {
+       "version": "17.2.0",
+       "resolved": "https://registry.npmjs.org/whatwg-url/-/whatwg-url-17.2.0.tgz",
+@@ -1681,29 +1600,6 @@
+         "node": ">=20.11"
+       }
+     },
+-    "node_modules/ws": {
+-      "version": "8.21.0",
+-      "resolved": "https://registry.npmjs.org/ws/-/ws-8.21.0.tgz",
+-      "integrity": "sha512-Vsp28b7DRcimFQvrqu2Wek3z1iYxDCWqHYB8Qsnk/S4RfaCQzPGPyBNuVjJV3cd6UiKtUtp6sNM77gWvzcCH+g==",
+-      "dev": true,
+-      "license": "MIT",
+-      "optional": true,
+-      "engines": {
+-        "node": ">=10.0.0"
+-      },
+-      "peerDependencies": {
+-        "bufferutil": "^4.0.1",
+-        "utf-8-validate": ">=5.0.2"
+-      },
+-      "peerDependenciesMeta": {
+-        "bufferutil": {
+-          "optional": true
+-        },
+-        "utf-8-validate": {
+-          "optional": true
+-        }
+-      }
+-    },
+     "node_modules/xml-name-validator": {
+       "version": "5.0.0",
+       "resolved": "https://registry.npmjs.org/xml-name-validator/-/xml-name-validator-5.0.0.tgz",
+diff --git a/src/audio-studio/src/main.js b/src/audio-studio/src/main.js
+index 61d89008..d7984ed8 100644
+--- a/src/audio-studio/src/main.js
++++ b/src/audio-studio/src/main.js
+@@ -21,11 +21,6 @@ if (p?.ui?.onLaunchedWithItems) {
+   p.ui.onLaunchedWithItems((items) => openFiles(app, items));
+ }
+
+-// Retire the service worker from the previous version of this app.
+-if ('serviceWorker' in navigator) {
+-  navigator.serviceWorker.getRegistrations?.().then((regs) => regs.forEach((r) => r.unregister())).catch(() => {});
+-}
+-
+ if (import.meta.env.DEV) {
+   window.as = app;
+   // Dev hook: open gitignored test media from .dev-media/ by file name.
+diff --git a/src/audio-studio/src/panels/editor.js b/src/audio-studio/src/panels/editor.js
+index ee8e8aaa..6a342d98 100644
+--- a/src/audio-studio/src/panels/editor.js
++++ b/src/audio-studio/src/panels/editor.js
+@@ -103,7 +103,7 @@ function buildEmpty(app) {
+   const link = (cmd, ic, label) => h('button.welcome-link', { type: 'button', dataset: { cmd }, onclick: () => app.commands.run(cmd) }, icon(ic, 14), label, h('kbd.welcome-key'));
+   const cards = h(
+     'div.welcome-cards',
+-    card('file.open', 'folder-open', 'Open', 'Audio from your Puter files', '.primary'),
++    card('file.open', 'folder-open', 'Open', 'Audio from this device', '.primary'),
+     card('transport.record', 'mic', 'Record', 'Into a new audio file'),
+     card('file.newAudio', 'file-plus', 'New Audio File', 'A blank file to record into'),
+     card('file.newSession', 'mode-multitrack', 'New Multitrack Session', 'Arrange and mix several tracks'),
+diff --git a/src/audio-studio/src/panels/media-browser.js b/src/audio-studio/src/panels/media-browser.js
+index 587bb89d..3cf09ff7 100644
+--- a/src/audio-studio/src/panels/media-browser.js
++++ b/src/audio-studio/src/panels/media-browser.js
+@@ -227,11 +227,10 @@ export function mediaBrowserPanel(app) {
+     if (ok) return;
+     gate.replaceChildren(
+       icon('cloud', 28),
+-      h('p', puter.sdk() ? 'Sign in to Puter to browse your audio files.' : 'Puter is not available. Check your connection to browse your files.'),
++      h('p', puter.sdk() ? 'Sign in to Puter to browse your audio files.' : 'Local-only Audio Studio. Browse folders on this device; Puter cloud is not included.'),
+       // Outlined: the app bar's Sign In is the one filled button for this, so a first launch has a single call to action.
+-      puter.sdk() ? h('button.btn', { type: 'button', onclick: signIn }, icon('log-in', 14), 'Sign In') : null,
+-      local.supported() ? h('p.faint', 'Or browse a folder on this device.') : null,
+-      local.supported() ? h('button.btn', { type: 'button', onclick: () => addFolder() }, icon('folder-plus', 14), 'Add Folder...') : null,
++      ...(puter.sdk() ? [h('button.btn', { type: 'button', onclick: signIn }, icon('log-in', 14), 'Sign In')] : []),
++      ...(local.supported() ? [h('p.faint', 'Or browse a folder on this device.'), h('button.btn', { type: 'button', onclick: () => addFolder() }, icon('folder-plus', 14), 'Add Folder...')] : []),
+     );
+   };
+
+diff --git a/src/audio-studio/src/ui/shell.js b/src/audio-studio/src/ui/shell.js
+index c25e0c02..2c30029b 100644
+--- a/src/audio-studio/src/ui/shell.js
++++ b/src/audio-studio/src/ui/shell.js
+@@ -39,7 +39,9 @@ export function createShell(app, root) {
+     const items = MENUS.map((m) => ({ type: 'sub', label: m.label, items: resolveItems(app, m.submenu) }));
+     openMenu(app, items, { x: r.left, y: r.bottom + 2, anchor: appMenuBtn, label: 'Application menu' });
+   });
+-  const title = h('div.app-title', h('span.app-logo', appIcon(20)), h('span.app-name', 'Audio Studio'));
++  const title = h('div.app-title', h('span.app-logo', appIcon(20)), h('span.app-name', 'Audio Studio'),
++    h('a', { href: './source.zip', download: 'audio-studio-source.zip', title: 'Download matching source code (AGPL-3.0)', 'aria-label': 'Download Audio Studio source code' }, 'Source'),
++    h('a', { href: './LICENSE.txt', target: '_blank', rel: 'noopener noreferrer', title: 'GNU AGPL-3.0 license' }, 'License'));
+   const docTitle = h('div.doc-title');
+   const account = createAccount(app);
+   const appbarSpacer = h('div.spacer.appbar-spacer');
+diff --git a/src/audio-studio/vite.config.js b/src/audio-studio/vite.config.js
+index b7545986..5c3ae0e2 100644
+--- a/src/audio-studio/vite.config.js
++++ b/src/audio-studio/vite.config.js
+@@ -1,8 +1,6 @@
+ import { defineConfig } from 'vite';
+-import puterLocalhost from '../../dev/puter-localhost.mjs';
+
+ export default defineConfig({
+-  plugins: [puterLocalhost('audio-studio')],
+   base: './',
+   build: {
+     target: 'es2022',

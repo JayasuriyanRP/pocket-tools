@@ -108,7 +108,7 @@ export function ToolCatalog({
               </div>
               <button className="card-open" onClick={() => onOpenTool(tool)}>
                 <h3>{tool.name}</h3>
-                <p>{tool.description}</p>
+                <p title={tool.description}>{tool.description}</p>
                 <div className="card-bottom">
                   <span>{tool.category}</span>
                   {tool.tag && (

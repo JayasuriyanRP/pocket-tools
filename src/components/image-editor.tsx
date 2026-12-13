@@ -20,17 +20,17 @@ export default function ImageEditor({
   options,
   result,
   changed,
-  open,
+  imported,
 }: {
   files: File[];
   options: Options;
   result: (files: OutputFile[]) => void;
   changed: () => void;
-  open: () => void;
+  imported: (file: File) => void;
 }) {
   const theme = useEditorTheme();
   const [index, setIndex] = useState(0);
-  const [ready, setReady] = useState(false);
+  const [ready, setReady] = useState(!files.length);
   const [size, setSize] = useState({ width: 1, height: 1 });
   const originalAspect = useMemo(
     () => aspectOption(size.width, size.height, 'Original size'),
@@ -53,6 +53,10 @@ export default function ImageEditor({
   }, []);
   useEffect(() => {
     let disposed = false;
+    if (!file) {
+      setReady(true);
+      return;
+    }
     setReady(false);
     setError('');
     void (async () => {
@@ -134,9 +138,9 @@ export default function ImageEditor({
       blob.type === 'image/jpeg' ? 'jpg' : blob.type.split('/')[1];
     result([
       {
-        name: `${file.name.replace(/\.[^.]+$/, '')}-edited.${extension}`,
+        name: `${file?.name.replace(/\.[^.]+$/, '') ?? 'image'}-edited.${extension}`,
         blob,
-        originalSize: file.size,
+        originalSize: file?.size,
       },
     ]);
   }
@@ -145,11 +149,8 @@ export default function ImageEditor({
       className="interactive-editor"
       aria-label="Interactive image editor"
     >
-      <div className="editor-toolbar">
-        <button className="secondary-button" disabled={running} onClick={open}>
-          Replace source files
-        </button>
-        {files.length > 1 && (
+      {files.length > 1 && (
+        <div className="editor-toolbar">
           <label>
             Image to edit
             <select
@@ -173,8 +174,8 @@ export default function ImageEditor({
               ))}
             </select>
           </label>
-        )}
-      </div>
+        </div>
+      )}
       {ready && (
         <div
           className="sdk-image-editor"
@@ -187,10 +188,10 @@ export default function ImageEditor({
             src={file}
             mode="full"
             cropFrame="fixed"
-            initialAspect={originalAspect}
-            aspectRatios={[originalAspect]}
+            initialAspect={file ? originalAspect : undefined}
+            aspectRatios={file ? [originalAspect] : []}
             fitMode="contain"
-            exportTarget={size}
+            exportTarget={file ? size : undefined}
             width="100%"
             height="100%"
             baseColor={theme.background}
@@ -203,6 +204,9 @@ export default function ImageEditor({
             commitLabel="Prepare download"
             backgroundRemovalLoader={backgroundRemovalLoader}
             onSaved={saved}
+            onImageLoaded={(source) => {
+              if (source instanceof File && source !== file) imported(source);
+            }}
             onError={(failure) => {
               if (mounted.current) setError(failure.message);
             }}
@@ -213,10 +217,10 @@ export default function ImageEditor({
       <details className="editor-help">
         <summary>Editing tips &amp; local AI requirements</summary>
         <p className="hint">
-          Use the editor's tools, contextual options, layers and history. Export
-          prepares a download below. Image format and quality are selected in
-          its Export menu. Original size is the default crop/export frame;
-          choose Free before changing the canvas dimensions.
+          Use the editor's Image menu to open or replace an image. Export
+          prepares a file in Downloads in the header. Format and quality are
+          selected in its Export menu. Original size is the default crop/export
+          frame; choose Free before changing the canvas dimensions.
         </p>
         <p className="warning">
           AI background removal runs locally and downloads ~44 MB plus its

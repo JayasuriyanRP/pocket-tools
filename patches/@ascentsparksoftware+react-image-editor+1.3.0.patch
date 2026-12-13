@@ -1,5 +1,18 @@
+diff --git a/node_modules/@ascentsparksoftware/react-image-editor/dist/index.d.ts b/node_modules/@ascentsparksoftware/react-image-editor/dist/index.d.ts
+index 28c55ba..57e4e27 100644
+--- a/node_modules/@ascentsparksoftware/react-image-editor/dist/index.d.ts
++++ b/node_modules/@ascentsparksoftware/react-image-editor/dist/index.d.ts
+@@ -323,7 +323,7 @@ interface ImageEditorProps {
+     readonly onSaved?: (blob: Blob) => void;
+     readonly onCanceled?: () => void;
+     /** Fired after an image successfully loads (initial, picker, or upload). */
+-    readonly onImageLoaded?: () => void;
++    readonly onImageLoaded?: (source: string | Blob) => void;
+     /** A file was written: fired with the Blob when the user downloads from the Export menu. */
+     readonly onExported?: (blob: Blob) => void;
+     /** Fired on a recoverable error (load/export/engine init) instead of throwing. */
 diff --git a/node_modules/@ascentsparksoftware/react-image-editor/dist/index.js b/node_modules/@ascentsparksoftware/react-image-editor/dist/index.js
-index 3deb6b6..784698c 100644
+index 3deb6b6..7e728c9 100644
 --- a/node_modules/@ascentsparksoftware/react-image-editor/dist/index.js
 +++ b/node_modules/@ascentsparksoftware/react-image-editor/dist/index.js
 @@ -1848,9 +1848,16 @@ var EditorEngine = class _EditorEngine {
@@ -22,7 +35,27 @@ index 3deb6b6..784698c 100644
      this.cropRegion = frame;
      const cover = this.coverScaleFor(frame);
      this.imageCropFitScale = cover;
-@@ -3478,7 +3485,17 @@ var EditorEngine = class _EditorEngine {
+@@ -2179,12 +2186,19 @@ var EditorEngine = class _EditorEngine {
+    * break undo).
+    */
+   async loadImage(src) {
++    if (src instanceof Blob && (src.size > 20 * 1024 ** 2 || !["image/jpeg", "image/png", "image/webp"].includes(src.type))) {
++      throw new Error("Choose a PNG, JPG, or WebP image up to 20 MB.");
++    }
+     const url = await this.resolveImportUrl(src);
+     const loadOptions = url.startsWith("data:") ? {} : { crossOrigin: "anonymous" };
+     const image = await this.fabric.FabricImage.fromURL(url, loadOptions, {});
+     if (!image.width || !image.height) {
+       throw new Error("The image could not be loaded.");
+     }
++    if (image.width * image.height > 32_000_000 || Math.max(image.width, image.height) > 8192) {
++      image.dispose();
++      throw new Error("Images are limited to 32 megapixels and 8192 pixels per side.");
++    }
+     this.canvas.remove(...this.canvas.getObjects());
+     this.baseImage = image;
+     this.rotation = 0;
+@@ -3478,7 +3492,17 @@ var EditorEngine = class _EditorEngine {
    /** Resize the editing surface. */
    setSize(width, height) {
      this.canvas.setDimensions({ width, height });
@@ -41,3 +74,21 @@ index 3deb6b6..784698c 100644
      this.canvas.requestRenderAll();
    }
    /** Tear down the Fabric canvas and release resources. */
+@@ -5570,7 +5594,7 @@ var EditorController = class {
+         return;
+       }
+     }
+-    const source = src ?? this.state.samples[0]?.dataUrl ?? null;
++    const source = src ?? null;
+     if (source === null || source === this.lastSource || !this.engine) {
+       return;
+     }
+@@ -5584,7 +5608,7 @@ var EditorController = class {
+       this.resetUiState();
+       this.sync();
+       this.applyInitialAspect();
+-      this.props.onImageLoaded?.();
++      this.props.onImageLoaded?.(source);
+     } catch (error) {
+       this.emitError("load-failed", error);
+     }

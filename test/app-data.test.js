@@ -135,3 +135,26 @@ test('old image and PDF favorites migrate and collapse without changing unrelate
     ),
   );
 });
+test('replaced audio favorites migrate to one Audio Studio entry in storage and backups', () => {
+  const favorites = [
+    'audio-trim',
+    'audio-convert',
+    'audio-studio',
+    'video-audio',
+  ];
+  const expected = ['audio-studio', 'video-audio'];
+  assert.deepEqual(
+    parseAppData(JSON.stringify({ ...complete, favorites })).favorites,
+    expected,
+  );
+  const values = new Map([['pocket-favorites', JSON.stringify(favorites)]]);
+  assert.deepEqual(
+    loadAppData({ getItem: (key) => values.get(key) ?? null }).data.favorites,
+    expected,
+  );
+  assert.deepEqual(
+    parseBackup(JSON.stringify({ ...complete, favorites }), emptyAppData()).data
+      .favorites,
+    expected,
+  );
+});

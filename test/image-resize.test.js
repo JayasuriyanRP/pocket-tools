@@ -56,3 +56,40 @@ test('changing crop aspect respects camera zoom and pan after a viewport resize'
   assert.ok(Math.abs(engine.cropRegion.width - 400) < 1e-6);
   assert.ok(Math.abs(engine.cropRegion.height - 400) < 1e-6);
 });
+test('native image imports reject unsupported and oversized files before decoding', async () => {
+  for (const source of [
+    new Blob(['<svg/>'], { type: 'image/svg+xml' }),
+    new Blob([new Uint8Array(20 * 1024 ** 2 + 1)], { type: 'image/png' }),
+  ]) {
+    await assert.rejects(
+      () => EditorEngine.prototype.loadImage.call({}, source),
+      /PNG, JPG, or WebP image up to 20 MB/,
+    );
+  }
+});
+test('native image imports dispose oversized decoded images before replacing scene edits', async () => {
+  let disposed = false;
+  const engine = {
+    resolveImportUrl: async () => 'data:image/png;base64,AA==',
+    fabric: {
+      FabricImage: {
+        fromURL: async () => ({
+          width: 8193,
+          height: 1,
+          dispose() {
+            disposed = true;
+          },
+        }),
+      },
+    },
+  };
+  await assert.rejects(
+    () =>
+      EditorEngine.prototype.loadImage.call(
+        engine,
+        new Blob(['image'], { type: 'image/png' }),
+      ),
+    /32 megapixels/,
+  );
+  assert.equal(disposed, true);
+});

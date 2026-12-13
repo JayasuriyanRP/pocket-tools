@@ -105,7 +105,7 @@ export function EditorMenuBar({
         if (canExport && !busy) {
           closeMenus();
           exportFiles();
-          setNotice('Generated exports are shown below the editor.');
+          setNotice('');
         } else
           setNotice(
             'Export is unavailable. Complete valid content and wait for processing.',
@@ -151,7 +151,7 @@ export function EditorMenuBar({
   }, [open, exportFiles, undo, redo, canUndo, canRedo, canExport, busy]);
   function exportAction() {
     exportFiles();
-    setNotice('Generated exports are shown below the editor.');
+    setNotice('');
   }
   const menus = [
     {

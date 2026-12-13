@@ -68,20 +68,12 @@ export const tools: Tool[] = [
     accept: 'video/*',
   },
   {
-    id: 'audio-trim',
-    name: 'Trim audio',
-    category: 'Audio',
-    icon: 'split',
-    description: 'Keep your favorite part of a track.',
-    accept: 'audio/*',
-  },
-  {
-    id: 'audio-convert',
-    name: 'Audio converter',
+    id: 'audio-studio',
+    name: 'Audio Studio',
     category: 'Audio',
     icon: 'audio',
-    description: 'Switch between MP3, WAV, and M4A.',
-    accept: 'audio/*',
+    description:
+      'Record, edit, restore, mix, master, and export audio locally.',
   },
   {
     id: 'word-counter',
@@ -151,6 +143,8 @@ export const tools: Tool[] = [
 ];
 
 export const legacyToolAliases: Readonly<Record<string, string>> = {
+  'audio-trim': 'audio-studio',
+  'audio-convert': 'audio-studio',
   'image-background': 'image-editor',
   'image-compressor': 'image-editor',
   'image-resizer': 'image-editor',

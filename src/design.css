@@ -158,8 +158,33 @@ dialog::backdrop {
   --card-ink: var(--files-ink);
 }
 .tool-card {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-md);
   background: var(--card-surface, var(--surface));
   border-color: var(--card-border, var(--border));
+}
+.tool-card .card-top {
+  margin-bottom: var(--space-sm);
+}
+.tool-card .card-open {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: 0;
+}
+.tool-card p {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 1.5;
+  margin: var(--space-sm) 0 var(--space-md);
+}
+.tool-card .card-bottom {
+  margin-top: auto;
+  padding-bottom: 0;
 }
 .tool-card:hover {
   border-color: var(--card-ink, var(--accent));

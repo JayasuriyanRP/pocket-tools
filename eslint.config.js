@@ -13,6 +13,8 @@ export default tseslint.config(
       'public/pdfjs/**',
       'public/embedpdf/**',
       'public/openreel/**',
+      'public/audio-studio/**',
+      '.cache/audio-studio/**',
       '.cache/openreel/**',
     ],
   },

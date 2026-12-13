@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "npm run icons && node scripts/copy-core.mjs && vite --host 127.0.0.1",
-    "build": "npm run lint && npm run format:check && tsc --noEmit && npm run icons && node scripts/copy-core.mjs && npm run build:video && vite build",
+    "build": "npm run lint && npm run format:check && tsc --noEmit && npm run icons && node scripts/copy-core.mjs && npm run build:video && npm run build:audio && vite build",
+    "build:audio": "node scripts/build-audio-studio.mjs",
     "build:video": "node scripts/build-openreel.mjs",
     "postinstall": "patch-package",
     "icons": "node scripts/generate-icons.mjs",

@@ -306,7 +306,18 @@ function ProcessingToolDialog({
             <ShieldCheck size={16} /> Your files stay on your device. Always.
           </div>
         )}
-        {!isQR && !(editing && isImage) && (
+        {editing && tool.category === 'PDFs' && (
+          <input
+            hidden
+            ref={sourceInput}
+            type="file"
+            accept={tool.accept}
+            multiple={tool.multiple}
+            aria-label="Open PDF source files"
+            onChange={(event) => choose(event.target.files)}
+          />
+        )}
+        {!isQR && !(editing && hasEditor) && (
           <details
             className={editing ? 'editor-source' : 'simple-source'}
             open={!editing || !files.length}
@@ -565,7 +576,7 @@ function ProcessingToolDialog({
             <QREditor result={setResult} changed={clearResult} />
           </Suspense>
         )}
-        {editing && !isQR && (isImage || files.length > 0) && (
+        {editing && !isQR && hasEditor && (
           <Suspense fallback={<p role="status">Loading local editor...</p>}>
             {isImage ? (
               <ImageEditor

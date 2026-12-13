@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { PDFViewer, ToolbarItem } from '@embedpdf/viewer-react';
-import { ArrowDownToLine } from 'lucide-react';
+import { ArrowDownToLine, FolderOpen, Merge, Scissors } from 'lucide-react';
 import type {
   DocumentEntry,
   Viewer,
@@ -14,8 +14,23 @@ import {
 import type { OutputFile } from '../types/processing.ts';
 import { useEditorTheme } from './editor-theme.ts';
 
-const downloadLayout: LayoutFunction = (layout) =>
-  layout.add({ custom: 'prepare-download' }, { to: 'main', section: 'end' });
+const downloadLayout: LayoutFunction = (layout, { size }) => {
+  if (size === 'compact')
+    return layout.addBar('pdf-files', {
+      place: 'bottom',
+      start: [{ custom: 'open-sources' }],
+      end: [
+        { custom: 'merge-sources' },
+        { custom: 'split-source' },
+        { custom: 'prepare-download' },
+      ],
+    });
+  return layout
+    .add({ custom: 'open-sources' }, { to: 'main', section: 'start' })
+    .add({ custom: 'merge-sources' }, { to: 'main', section: 'end' })
+    .add({ custom: 'split-source' }, { to: 'main', section: 'end' })
+    .add({ custom: 'prepare-download' }, { to: 'main', section: 'end' });
+};
 
 export default function PDFEditor({
   files,
@@ -40,6 +55,13 @@ export default function PDFEditor({
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [ready, setReady] = useState(false);
+  const actionStyle = {
+    color: theme.text,
+    background: theme.surface,
+    border: 0,
+    padding: 8,
+    borderRadius: 'var(--radius-sm)',
+  };
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -52,6 +74,10 @@ export default function PDFEditor({
     setDocuments(null);
     setReady(false);
     setError('');
+    if (!files.length) {
+      setDocuments([]);
+      return;
+    }
     void preparePDFDocuments(files).then(
       (entries) => {
         if (!disposed) setDocuments(entries);
@@ -142,25 +168,6 @@ export default function PDFEditor({
   }
   return (
     <section className="interactive-editor" aria-label="Interactive PDF editor">
-      <div className="editor-toolbar">
-        <button className="secondary-button" disabled={busy} onClick={open}>
-          Replace source files
-        </button>
-        <button
-          className="secondary-button"
-          disabled={busy || !ready}
-          onClick={() => void save('merge')}
-        >
-          Merge all opened PDFs
-        </button>
-        <button
-          className="secondary-button"
-          disabled={busy || !ready}
-          onClick={() => void save('split')}
-        >
-          Split active PDF
-        </button>
-      </div>
       {documents && (
         <div
           className="sdk-pdf-editor"
@@ -186,9 +193,14 @@ export default function PDFEditor({
             layout={downloadLayout}
             onReady={(handle) => {
               viewer.current = handle;
-              handle.documents.onOpened(() => {
-                if (mounted.current) setReady(true);
-              });
+              const updateReady = () => {
+                if (mounted.current)
+                  setReady(handle.documents.getActive()?.status === 'ready');
+              };
+              updateReady();
+              handle.documents.onOpened(updateReady);
+              handle.documents.onClosed(updateReady);
+              handle.documents.onActiveChanged(updateReady);
               handle.documents.onOpenFailed((event) => {
                 if (mounted.current) setError(event.error.message);
               });
@@ -197,19 +209,46 @@ export default function PDFEditor({
               });
             }}
           >
+            <ToolbarItem id="open-sources">
+              <button
+                style={actionStyle}
+                aria-label="Open PDF or image sources"
+                title="Open or replace PDF/image sources"
+                disabled={busy}
+                onClick={open}
+              >
+                <FolderOpen size={18} />
+              </button>
+            </ToolbarItem>
+            <ToolbarItem id="merge-sources">
+              <button
+                style={actionStyle}
+                aria-label="Merge all opened PDFs"
+                title="Merge all opened PDFs"
+                disabled={busy || !ready}
+                onClick={() => void save('merge')}
+              >
+                <Merge size={18} />
+              </button>
+            </ToolbarItem>
+            <ToolbarItem id="split-source">
+              <button
+                style={actionStyle}
+                aria-label="Split active PDF"
+                title="Split active PDF"
+                disabled={busy || !ready}
+                onClick={() => void save('split')}
+              >
+                <Scissors size={18} />
+              </button>
+            </ToolbarItem>
             <ToolbarItem id="prepare-download">
               <button
+                style={actionStyle}
                 type="button"
                 aria-label="Prepare PDF download"
                 title="Prepare PDF download"
                 disabled={busy || !ready}
-                style={{
-                  color: theme.text,
-                  background: theme.surface,
-                  border: 0,
-                  padding: 8,
-                  borderRadius: 'var(--radius-sm)',
-                }}
                 onClick={() => {
                   if (!busy) void save('active');
                 }}
@@ -223,9 +262,10 @@ export default function PDFEditor({
       <details className="editor-help">
         <summary>PDF editing &amp; export tips</summary>
         <p className="hint">
-          Each source opens in its own tab. Use the viewer's native annotation,
-          form, signature, redaction, page and history tools. Merge/split
-          include current edits and flatten form fields; sources stay unchanged.
+          Open PDF or image sources from the folder button in the toolbar. Each
+          source opens in its own tab. Use the viewer's native annotation, form,
+          signature, redaction, page and history tools. Merge/split include
+          current edits and flatten form fields; sources stay unchanged.
         </p>
       </details>
       {!documents && !error && <p role="status">Opening PDF sources...</p>}

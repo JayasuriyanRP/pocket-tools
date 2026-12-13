@@ -2,6 +2,8 @@ node_modules/
 dist/
 public/ffmpeg/
 public/onnx/
+public/pdfjs/
 public/icons/
 public/licenses/transformers-LICENSE.txt
+public/licenses/pdfjs-LICENSE.txt
 *.log

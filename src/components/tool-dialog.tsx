@@ -1,4 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import {
   ArrowDownToLine,
   ArrowRight,
@@ -13,6 +20,10 @@ import { defaultOptions, generateQRCode, processFiles } from '../processing.ts';
 import { download, formatBytes, transformText } from '../utils.ts';
 import { icons } from './tool-icons.ts';
 import { ExtendedOptions, TextOperation } from '../tool-options.tsx';
+import '../editor.css';
+
+const ImageEditor = lazy(() => import('./image-editor.tsx'));
+const PDFEditor = lazy(() => import('./pdf-editor.tsx'));
 
 function ImagePreview({ blob, name }: { blob: Blob; name: string }) {
   const [url, setUrl] = useState('');
@@ -39,12 +50,16 @@ export function ToolDialog({ tool, close }: { tool: Tool; close: () => void }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
+  const [editing, setEditing] = useState(false);
+  const [selectionVersion, setSelectionVersion] = useState(0);
+  const clearResult = useCallback(() => setResult(null), []);
   const dialog = useRef<HTMLDialogElement>(null);
   const cancel = useRef<(() => void) | null>(null);
   const cancelled = useRef(false);
   const isImage = tool.id.startsWith('image-');
   const isBackground = tool.id === 'image-background';
   const isMedia = tool.category === 'Video' || tool.category === 'Audio';
+  const hasEditor = (isImage && !isBackground) || tool.category === 'PDFs';
   const Icon = icons[tool.icon];
 
   useEffect(() => {
@@ -83,6 +98,7 @@ export function ToolDialog({ tool, close }: { tool: Tool; close: () => void }) {
       return;
     }
     setFiles(selected);
+    setSelectionVersion((version) => version + 1);
   }
 
   async function run() {
@@ -160,7 +176,7 @@ export function ToolDialog({ tool, close }: { tool: Tool; close: () => void }) {
   return (
     <dialog
       ref={dialog}
-      className="tool-dialog"
+      className={`tool-dialog ${editing ? 'editor-dialog' : ''}`}
       onCancel={(event) => {
         event.preventDefault();
         if (!busy) close();
@@ -188,6 +204,33 @@ export function ToolDialog({ tool, close }: { tool: Tool; close: () => void }) {
       <div className="private-note">
         <ShieldCheck size={16} /> Your files stay on your device. Always.
       </div>
+      {hasEditor && (
+        <div className="editor-toolbar">
+          <button
+            className="secondary-button"
+            disabled={busy}
+            aria-pressed={editing}
+            onClick={() => {
+              if (
+                editing &&
+                !window.confirm(
+                  'Leave the editor? Unexported edits will be discarded.',
+                )
+              )
+                return;
+              setEditing(!editing);
+              setResult(null);
+            }}
+          >
+            {editing ? 'Use simple tool' : 'Open interactive editor'}
+          </button>
+          {editing && (
+            <span className="hint">
+              Editor changes stay in memory until exported.
+            </span>
+          )}
+        </div>
+      )}
       <fieldset disabled={busy} className="tool-fields">
         {tool.text ? (
           <>
@@ -278,6 +321,7 @@ export function ToolDialog({ tool, close }: { tool: Tool; close: () => void }) {
                       aria-label={`Remove ${file.name}`}
                       onClick={() => {
                         setFiles(files.filter((_, index) => index !== i));
+                        setSelectionVersion((version) => version + 1);
                         setResult(null);
                       }}
                     >
@@ -308,7 +352,7 @@ export function ToolDialog({ tool, close }: { tool: Tool; close: () => void }) {
                     <option value="image/png">PNG (lossless)</option>
                   </select>
                 </label>
-                {tool.id === 'image-resizer' && (
+                {!editing && tool.id === 'image-resizer' && (
                   <label>
                     Width (pixels)
                     <input
@@ -343,7 +387,7 @@ export function ToolDialog({ tool, close }: { tool: Tool; close: () => void }) {
                 )}
               </div>
             )}
-            {tool.id === 'pdf-extract' && (
+            {!editing && tool.id === 'pdf-extract' && (
               <label>
                 Pages to extract
                 <input
@@ -364,11 +408,13 @@ export function ToolDialog({ tool, close }: { tool: Tool; close: () => void }) {
                 signatures.
               </p>
             )}
-            <ExtendedOptions
-              id={tool.id}
-              options={options}
-              change={setOptions}
-            />
+            {!editing && (
+              <ExtendedOptions
+                id={tool.id}
+                options={options}
+                change={setOptions}
+              />
+            )}
             {isMedia && (
               <p className="warning">
                 The media engine downloads ~32 MB on first use. Processing can
@@ -415,40 +461,64 @@ export function ToolDialog({ tool, close }: { tool: Tool; close: () => void }) {
           </>
         )}
       </fieldset>
+      {editing && files.length > 0 && (
+        <Suspense fallback={<p role="status">Loading local editor...</p>}>
+          {isImage ? (
+            <ImageEditor
+              key={selectionVersion}
+              files={files}
+              id={tool.id}
+              options={options}
+              result={setResult}
+              changed={clearResult}
+            />
+          ) : (
+            <PDFEditor
+              key={selectionVersion}
+              files={files}
+              id={tool.id}
+              result={setResult}
+              changed={clearResult}
+            />
+          )}
+        </Suspense>
+      )}
       {error && (
         <p role="alert" className="error">
           {error}
         </p>
       )}
-      <div className="run-row">
-        <button
-          className="primary-button"
-          onClick={run}
-          disabled={busy || (!tool.text && !files.length)}
-        >
-          {busy
-            ? 'Working...'
-            : isBackground
-              ? 'Remove background'
-              : tool.id === 'qr-code'
-                ? 'Generate QR code'
-                : tool.text
-                  ? 'Process text'
-                  : 'Process files'}
-          {!busy && <ArrowRight size={17} />}
-        </button>
-        {busy && (isMedia || isBackground) && (
+      {!editing && (
+        <div className="run-row">
           <button
-            className="secondary-button"
-            onClick={() => {
-              cancelled.current = true;
-              cancel.current?.();
-            }}
+            className="primary-button"
+            onClick={run}
+            disabled={busy || (!tool.text && !files.length)}
           >
-            Cancel
+            {busy
+              ? 'Working...'
+              : isBackground
+                ? 'Remove background'
+                : tool.id === 'qr-code'
+                  ? 'Generate QR code'
+                  : tool.text
+                    ? 'Process text'
+                    : 'Process files'}
+            {!busy && <ArrowRight size={17} />}
           </button>
-        )}
-      </div>
+          {busy && (isMedia || isBackground) && (
+            <button
+              className="secondary-button"
+              onClick={() => {
+                cancelled.current = true;
+                cancel.current?.();
+              }}
+            >
+              Cancel
+            </button>
+          )}
+        </div>
+      )}
       <p className="status" role="status" aria-live="polite">
         {status}
       </p>

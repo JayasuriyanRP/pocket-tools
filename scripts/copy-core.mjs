@@ -1,4 +1,4 @@
-import { mkdir, copyFile, readdir } from 'node:fs/promises';
+import { mkdir, copyFile, readdir, cp } from 'node:fs/promises';
 
 await mkdir('public/ffmpeg', { recursive: true });
 for (const file of ['ffmpeg-core.js', 'ffmpeg-core.wasm']) {
@@ -22,4 +22,18 @@ await mkdir('public/licenses', { recursive: true });
 await copyFile(
   'node_modules/@huggingface/transformers/LICENSE',
   'public/licenses/transformers-LICENSE.txt',
+);
+
+for (const directory of ['cmaps', 'standard_fonts', 'wasm']) {
+  await cp(
+    `node_modules/pdfjs-dist/${directory}`,
+    `public/pdfjs/${directory}`,
+    {
+      recursive: true,
+    },
+  );
+}
+await copyFile(
+  'node_modules/pdfjs-dist/LICENSE',
+  'public/licenses/pdfjs-LICENSE.txt',
 );

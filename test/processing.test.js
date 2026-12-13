@@ -6,6 +6,8 @@ import { defaultOptions, processFiles } from '../src/processing.ts';
 import { tools } from '../src/catalog.ts';
 import { mediaCommand } from '../src/media.ts';
 import { removeBackground } from '../src/background.ts';
+import { exportEditedPDF } from '../src/pdf-editor.ts';
+import { imageDimensions, selectionRectangle } from '../src/editor.ts';
 
 async function pdfFixture() {
   const document = await PDFDocument.create();
@@ -64,6 +66,176 @@ test('PDF removal preserves remaining order and refuses removal of every page', 
     process('pdf-remove', [source], { pages: '4' }),
     /between 1 and 3/,
   );
+});
+test('interactive PDF export honors reordered selection, cumulative rotations, and split output', async () => {
+  const bytes = new Uint8Array(await (await pdfFixture()).arrayBuffer());
+  const pages = [
+    { id: 'third', index: 2, rotation: 270, selected: true, marks: [] },
+    { id: 'second', index: 1, rotation: 0, selected: false, marks: [] },
+    { id: 'first', index: 0, rotation: 90, selected: true, marks: [] },
+  ];
+  const [output] = await exportEditedPDF(bytes, pages, false);
+  const pdf = await readPDF(output);
+  assert.deepEqual(
+    pdf.getPages().map((page) => page.getWidth()),
+    [300, 100],
+  );
+  assert.deepEqual(
+    pdf.getPages().map((page) => page.getRotation().angle),
+    [270, 180],
+  );
+  const split = await exportEditedPDF(bytes, pages, true);
+  assert.equal(split.length, 2);
+  assert.equal((await readPDF(split[1])).getPage(0).getWidth(), 100);
+  await assert.rejects(
+    exportEditedPDF(
+      bytes,
+      pages.map((page) => ({ ...page, selected: false })),
+      false,
+    ),
+    /at least one page/,
+  );
+  await assert.rejects(
+    exportEditedPDF(bytes, [{ ...pages[0], index: 3 }], false),
+    /Invalid page/,
+  );
+  await assert.rejects(
+    exportEditedPDF(
+      bytes,
+      [
+        {
+          ...pages[0],
+          marks: [
+            {
+              kind: 'text',
+              color: '#1764d6',
+              size: 0.03,
+              point: { x: 0.1, y: 0.1 },
+              text: '字',
+            },
+          ],
+        },
+      ],
+      false,
+    ),
+    /Western Latin/,
+  );
+});
+test('interactive crops clamp reverse drags and image geometry enforces output limits', () => {
+  assert.deepEqual(
+    selectionRectangle({ x: 0.8, y: 1.2 }, { x: -0.1, y: 0.2 }),
+    { x: 0, y: 0.2, width: 0.8, height: 0.8 },
+  );
+  const edits = {
+    crop: { x: 0.25, y: 0, width: 0.5, height: 1 },
+    width: 200,
+    rotation: 90,
+    brightness: 100,
+    contrast: 100,
+    saturation: 100,
+    marks: [],
+  };
+  assert.deepEqual(imageDimensions(800, 400, edits), {
+    width: 200,
+    height: 200,
+    drawWidth: 200,
+    drawHeight: 200,
+  });
+  assert.equal(
+    imageDimensions(100, 1, {
+      ...edits,
+      crop: { x: 0, y: 0, width: 1, height: 1 },
+      width: 8192,
+      rotation: 0,
+    }).width,
+    8192,
+  );
+  assert.throws(
+    () => imageDimensions(800, 400, { ...edits, width: 0 }),
+    /valid crop/,
+  );
+  assert.throws(
+    () =>
+      imageDimensions(800, 400, {
+        ...edits,
+        crop: { ...edits.crop, width: 1 },
+      }),
+    /valid crop/,
+  );
+  assert.throws(
+    () => imageDimensions(800, 400, { ...edits, width: 8193 }),
+    /limited to/,
+  );
+  assert.throws(
+    () => imageDimensions(1, 1, { ...edits, width: 6000 }),
+    /limited to/,
+  );
+});
+test('PDF annotations preserve crop boxes, native text, and all page rotations', async () => {
+  const source = await PDFDocument.create();
+  for (const angle of [0, 90, 180, 270]) {
+    const page = source.addPage([300, 400]);
+    page.setCropBox(20, 30, 240, 320);
+    page.setRotation(degrees(angle));
+  }
+  const pages = [0, 1, 2, 3].map((index) => ({
+    id: `page-${index}`,
+    index,
+    rotation: 0,
+    selected: true,
+    marks: [
+      {
+        id: 'text',
+        kind: 'text',
+        color: '#1764d6',
+        size: 0.03,
+        text: `Note ${index + 1}`,
+        point: { x: 0.2, y: 0.2 },
+      },
+      {
+        id: 'stroke',
+        kind: 'highlight',
+        color: '#1764d6',
+        size: 0.03,
+        points: [
+          { x: 0.3, y: 0.5 },
+          { x: 0.6, y: 0.5 },
+        ],
+      },
+    ],
+  }));
+  const [output] = await exportEditedPDF(
+    new Uint8Array(await source.save()),
+    pages,
+    false,
+  );
+  const pdf = await readPDF(output);
+  for (const page of pdf.getPages())
+    assert.deepEqual(page.getCropBox(), {
+      x: 20,
+      y: 30,
+      width: 240,
+      height: 320,
+    });
+  const { getDocument } = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  const task = getDocument({
+    data: new Uint8Array(await output.blob.arrayBuffer()),
+    useSystemFonts: true,
+  });
+  try {
+    const rendered = await task.promise;
+    for (let index = 0; index < 4; index++) {
+      const page = await rendered.getPage(index + 1);
+      assert.equal(page.rotate, index * 90);
+      const text = await page.getTextContent();
+      assert.equal(
+        text.items.map((item) => item.str).join(''),
+        `Note ${index + 1}`,
+      );
+    }
+  } finally {
+    await task.destroy();
+  }
 });
 test('ZIP compression preserves duplicate filenames and original content', async () => {
   const input = [

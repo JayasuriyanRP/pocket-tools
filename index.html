@@ -43,6 +43,12 @@
             theme = matchMedia('(prefers-color-scheme: dark)').matches
               ? 'dark'
               : 'light';
+          if (
+            data.font === 'code' ||
+            data.font === 'sans' ||
+            data.font === 'serif'
+          )
+            document.documentElement.dataset.font = data.font;
         }
       } catch {
         /* Theme preferences are optional; storage failures are reported on edits. */

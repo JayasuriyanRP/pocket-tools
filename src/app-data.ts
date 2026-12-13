@@ -17,6 +17,7 @@ export function emptyAppData(): AppData {
     achievements: emptyAchievements(),
     favorites: [],
     theme: 'system',
+    font: 'code',
   };
 }
 function parseFavorites(value: unknown): string[] {
@@ -52,7 +53,13 @@ export function parseAppData(raw: string): AppData {
     achievements: parseAchievements(JSON.stringify(value.achievements)),
     favorites: parseFavorites(value.favorites),
     theme: value.theme,
+    font: parseFont(value.font),
   };
+}
+function parseFont(value: unknown): AppData['font'] {
+  if (value === undefined) return 'code';
+  if (value === 'code' || value === 'sans' || value === 'serif') return value;
+  throw new Error('Font preference must be code, sans, or serif.');
 }
 export function loadAppData(storage: Pick<Storage, 'getItem'>) {
   const data = emptyAppData();

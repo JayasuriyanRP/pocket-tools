@@ -22,13 +22,22 @@ Trim start/end times are in seconds and must be within the input duration. Trimm
 
 Background removal is optimized for people and portraits. It uses a pinned [ORMBG ONNX model](https://huggingface.co/onnx-community/ormbg-ONNX) (Apache-2.0), [Transformers.js](https://github.com/huggingface/transformers.js) (Apache-2.0), and [ONNX Runtime](https://github.com/microsoft/onnxruntime) (MIT). The model is approximately 44 MB; the inference runtime downloads separately. Browser caching avoids repeated model downloads when available. Images are limited to 20 MB and 4096 pixels per side. Inference runs in a cancellable, single-threaded worker without cross-origin isolation. Model predictions can miss fine hair, translucent objects, or busy backgrounds; no perfect-result guarantee is made.
 
+## Interactive editors
+
+Open **Open interactive editor** inside an image tool (except AI background removal) or any PDF tool. The simple processing controls remain available; switching modes or replacing files discards unexported editor changes. Editor sessions stay in memory, not planner storage or JSON backups.
+
+- **Images:** live preview, drag-to-crop with accessible percentage fields, proportional resizing, quarter-turn rotation, brightness/contrast/saturation, text/watermarks, freehand drawing, highlights, and drawn signatures. Undo/redo retains the last 30 edits. Select the output format and quality above the editor. Export each edited image before switching files; batch processing remains available in simple mode. Interactive inputs are limited to 20 MB each, 32 megapixels, and 8192 pixels per side; outputs have the same pixel limits.
+- **PDFs:** locally rendered page thumbnails, drag-to-reorder or earlier/later buttons, selection, deletion, rotation, text, highlights, drawings, and drawn signatures. Checked pages are exported in the displayed order; the Split PDF tool creates one file per checked page. Rotate before annotating a page; clear its annotations before further rotation. Undo/redo restores page operations and annotations. Interactive inputs are limited to 50 MB total and 100 pages.
+
+PDF previews use self-hosted [PDF.js](https://mozilla.github.io/pdf.js/) (Apache-2.0); exports use the existing pdf-lib library. There are no document uploads. Annotations become native PDF page content, without rasterizing the original pages or using transparent image masks. PDF text uses Helvetica and supports Western Latin characters; unsupported characters produce an explicit export error. Image text still uses the browser's sans-serif font. Existing PDF text/images cannot be rewritten in this free editor. It is **not secure redaction**, drawn signatures are **not digital signatures**, and page operations do not preserve digital signatures or all document-level features such as bookmarks/forms.
+
 ## My Day
 
 Open **My Day** from the sidebar or visit `https://jayasuriyanrp.github.io/pocket-tools/#my-day`. Each calendar date has its own tasks with priorities, completion progress, top goal, notes, mood, and original motivational quote.
 
 Edits save automatically to this browser's local storage on this device. Reopening the page in the same browser and profile restores your data. There is no account, upload, or cloud sync. Private browsing, clearing site data, or changing browser/profile can remove or hide your planner. Export JSON backups regularly.
 
-**Export all data** creates one complete JSON backup: all daily tasks, goals, notes, moods, achievements, favorites, and your theme. Import validates the format and asks for confirmation before replacing everything. Invalid imports leave current data unchanged. Complete backups support up to 25 MB; the planner and achievement datasets each support 10 MB. Each day supports up to 200 tasks, a 400-character goal, and 10,000-character notes.
+**Export all data** creates one complete JSON backup: all daily tasks, goals, notes, moods, achievements, favorites, theme, and interface font. Import validates the format and asks for confirmation before replacing everything. Invalid imports leave current data unchanged. Complete backups support up to 25 MB; the planner and achievement datasets each support 10 MB. Each day supports up to 200 tasks, a 400-character goal, and 10,000-character notes.
 
 Existing separate browser datasets are loaded into shared app state automatically. The first edit saves the unified dataset; old storage keys are left untouched for recovery. Older individual JSON backups can still be imported, replacing only their dataset while preserving everything else. Storage failures keep changes in memory with an explicit warning; export a complete backup before leaving or refreshing.
 
@@ -36,7 +45,7 @@ If another tab changes or clears planner storage, editing pauses without discard
 
 ## Themes and achievements
 
-Light and dark themes use the semantic color tokens in `src/tokens.css`. Components consume CSS variables, so both palettes can be maintained in one place. The theme starts from your system preference and saves your selection locally. The blue, coding-inspired design uses a system monospace font stack.
+Light and dark themes cover the toolkit, planner, achievements, tool dialogs, and editor controls using the semantic color tokens in `src/tokens.css`. Documents and image pixels keep their original colors; dark mode never inverts exported content. Components consume CSS variables, so both palettes can be maintained in one place. The theme starts from your system preference and saves your selection locally. Open **Font** in the header to choose light/dark/device theme and code/monospace, system sans-serif, or classic serif fonts. Device theme follows changes while the page is open. Fonts use local system stacks with no downloads; the font selection is included in complete backups. Older backups without a font preference use the original coding font.
 
 Log achievements directly inside **My Day** for its selected date. **Achievements** provides the yearly overview and AI reflection. Both views share the same data and complete backup. Each achievement supports a 200-character title, 60-character category, and 1,000-character notes; up to 2,000 entries are supported.
 

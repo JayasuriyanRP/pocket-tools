@@ -1,5 +1,5 @@
 :root {
-  font-family: var(--font-code);
+  font-family: var(--font-ui);
   color: var(--text);
   background: var(--bg);
 }
@@ -11,7 +11,7 @@
 .day-heading h1,
 .day-card h2,
 .day-quote blockquote {
-  font-family: var(--font-code);
+  font-family: var(--font-ui);
 }
 .sidebar,
 .tool-card,
@@ -87,6 +87,63 @@ dialog::backdrop {
   align-items: center;
   gap: var(--space-sm);
   margin-left: auto;
+  position: relative;
+  flex-shrink: 0;
+}
+.appearance-settings summary {
+  list-style: none;
+  cursor: pointer;
+}
+.appearance-settings summary::-webkit-details-marker {
+  display: none;
+}
+.appearance-panel {
+  position: absolute;
+  top: calc(100% + var(--space-sm));
+  right: 0;
+  z-index: 10;
+  width: 240px;
+  padding: var(--space-md);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 8px 28px var(--shadow);
+}
+.appearance-panel label {
+  display: grid;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-md);
+}
+.appearance-panel select {
+  min-width: 0;
+  width: 100%;
+  padding: var(--space-sm);
+  color: var(--text);
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+.appearance-panel p {
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.appearance-settings summary:focus-visible {
+  outline: 2px solid var(--accent);
+}
+::selection {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+input,
+textarea,
+select,
+progress {
+  accent-color: var(--accent);
+}
+.results pre {
+  font-family: var(--font-code);
 }
 .theme-toggle {
   padding: 8px 10px;
@@ -174,6 +231,22 @@ textarea::placeholder {
   .breadcrumb {
     gap: 6px;
     font-size: 10px;
+  }
+  .topbar {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 62px;
+    padding: var(--space-sm) var(--space-md);
+  }
+  .breadcrumb {
+    flex: 1 1 120px;
+    min-width: 0;
+  }
+  .appearance-settings summary {
+    padding: 7px;
+  }
+  .appearance-settings summary span {
+    display: none;
   }
   .theme-toggle {
     padding: 7px;

@@ -1,5 +1,5 @@
 :root {
-  font-family: var(--font-code);
+  font-family: var(--font-ui);
   color: var(--text);
   background: var(--surface-alt);
   font-synthesis: none;
@@ -75,7 +75,7 @@ p {
 .brand {
   display: flex;
   align-items: center;
-  font-family: var(--font-code);
+  font-family: var(--font-ui);
   font-size: 23px;
   letter-spacing: -1px;
   font-weight: 800;
@@ -242,7 +242,7 @@ main {
   color: var(--accent);
 }
 .hero h1 {
-  font-family: var(--font-code);
+  font-family: var(--font-ui);
   font-size: 49px;
   font-weight: 800;
   line-height: 1.19;
@@ -383,7 +383,7 @@ main {
   gap: 20px;
 }
 .section-heading h2 {
-  font-family: var(--font-code);
+  font-family: var(--font-ui);
   font-size: 19px;
   font-weight: 800;
   letter-spacing: -0.5px;
@@ -551,7 +551,7 @@ main {
   width: 100%;
 }
 .tool-card h3 {
-  font-family: var(--font-code);
+  font-family: var(--font-ui);
   font-size: 14px;
   font-weight: 800;
   letter-spacing: -0.25px;
@@ -666,7 +666,7 @@ footer a {
   gap: 14px;
 }
 .dialog-heading h2 {
-  font-family: var(--font-code);
+  font-family: var(--font-ui);
   font-size: 20px;
 }
 .dialog-heading p {

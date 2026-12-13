@@ -83,7 +83,7 @@ export function BackupControls({ disabled = false }: { disabled?: boolean }) {
           </p>
           <p>
             {pending.preview.kind === 'complete'
-              ? 'This replaces all saved tasks, goals, notes, moods, achievements, favorites, and theme. Export your current data first if you want to keep it.'
+              ? 'This replaces all saved tasks, goals, notes, moods, achievements, favorites, theme, and font. Export your current data first if you want to keep it.'
               : 'This older backup replaces only its own dataset. Other current data and settings will be preserved.'}
           </p>
           <button

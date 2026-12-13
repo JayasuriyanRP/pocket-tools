@@ -41,6 +41,8 @@ test('complete backups round trip both personal datasets and all settings', () =
   );
   for (const changed of [
     { theme: 'blue' },
+    { font: 'remote-font' },
+    { font: null },
     { favorites: ['same', 'same'] },
     { planner: { version: 1, days: { bad: emptyDay() } } },
     {
@@ -53,6 +55,19 @@ test('complete backups round trip both personal datasets and all settings', () =
     assert.throws(() =>
       parseAppData(JSON.stringify({ ...complete, ...changed })),
     );
+});
+test('font preferences round trip and pre-font complete backups retain the original coding font', () => {
+  for (const font of ['code', 'sans', 'serif']) {
+    const data = { ...complete, font };
+    assert.deepEqual(parseAppData(JSON.stringify(data)), data);
+  }
+  const { font, ...older } = complete;
+  assert.equal(parseAppData(JSON.stringify(older)).font, font);
+  const current = { ...complete, font: 'serif' };
+  assert.equal(
+    parseBackup(JSON.stringify(complete.planner), current).data.font,
+    'serif',
+  );
 });
 test('legacy storage migrates non-destructively and unified storage takes precedence', () => {
   const values = new Map([

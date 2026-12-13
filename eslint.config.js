@@ -10,6 +10,7 @@ export default tseslint.config(
       'node_modules/**',
       'public/ffmpeg/**',
       'public/onnx/**',
+      'public/pdfjs/**',
     ],
   },
   js.configs.recommended,

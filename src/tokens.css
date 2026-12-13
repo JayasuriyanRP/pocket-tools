@@ -20,12 +20,21 @@
   --overlay: #07132988;
   --font-code:
     'Cascadia Code', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+  --font-sans: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-serif: Georgia, 'Times New Roman', serif;
+  --font-ui: var(--font-code);
   --radius-sm: 4px;
   --radius-md: 8px;
   --radius-lg: 12px;
   --space-sm: 8px;
   --space-md: 16px;
   --space-lg: 24px;
+}
+:root[data-font='sans'] {
+  --font-ui: var(--font-sans);
+}
+:root[data-font='serif'] {
+  --font-ui: var(--font-serif);
 }
 :root[data-theme='dark'] {
   color-scheme: dark;

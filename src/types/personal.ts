@@ -1,3 +1,5 @@
+import type { FontPreference, ThemePreference } from './appearance.ts';
+
 export type Priority = 'high' | 'medium' | 'low';
 export type Mood = '' | 'great' | 'good' | 'okay' | 'low';
 export interface Task {
@@ -33,7 +35,8 @@ export interface AppData {
   planner: Planner;
   achievements: Achievements;
   favorites: string[];
-  theme: 'system' | 'light' | 'dark';
+  theme: ThemePreference;
+  font: FontPreference;
 }
 export interface ReviewRequest {
   prompt: string;

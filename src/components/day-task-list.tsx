@@ -1,4 +1,4 @@
-import { Trash2 } from 'lucide-react';
+import { Award, Trash2 } from 'lucide-react';
 import { isPriority } from '../planner.ts';
 import type { Task } from '../types/personal.ts';
 
@@ -6,10 +6,14 @@ export function DayTaskList({
   tasks,
   onChange,
   onError,
+  onLogWin,
+  isLogged,
 }: {
   tasks: Task[];
   onChange: (tasks: Task[]) => void;
   onError: (message: string) => void;
+  onLogWin: (task: Task) => void;
+  isLogged: (task: Task) => boolean;
 }) {
   function change(id: string, patch: Partial<Task>) {
     onChange(
@@ -56,6 +60,23 @@ export function DayTaskList({
             <option value="medium">Medium</option>
             <option value="low">Low</option>
           </select>
+          {task.done && (
+            <button
+              className="icon-button"
+              disabled={isLogged(task)}
+              title={
+                isLogged(task) ? 'Already logged as a win' : 'Log as a win'
+              }
+              aria-label={
+                isLogged(task)
+                  ? `${task.title} is logged as a win`
+                  : `Log ${task.title} as a win`
+              }
+              onClick={() => onLogWin(task)}
+            >
+              <Award size={16} />
+            </button>
+          )}
           <button
             className="icon-button"
             aria-label={`Delete ${task.title}`}

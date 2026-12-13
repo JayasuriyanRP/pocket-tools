@@ -7,7 +7,14 @@ import { AchievementList } from './components/achievement-list.tsx';
 import { YearReview } from './components/year-review.tsx';
 import './achievements.css';
 
-export function AchievementsPage({ day }: { day?: string }) {
+export function AchievementsPage({
+  day,
+  dayLabel,
+}: {
+  day?: string;
+  dayLabel?: string;
+}) {
+  const shownDay = dayLabel ?? day;
   const { data, saved } = useAppData();
   const [year, setYear] = useState(String(new Date().getFullYear()));
   const [error, setError] = useState('');
@@ -21,9 +28,26 @@ export function AchievementsPage({ day }: { day?: string }) {
   ]
     .sort()
     .reverse();
+  const [query, setQuery] = useState('');
+  const [category, setCategory] = useState('');
+  const categories = [
+    ...new Set(
+      data.achievements.achievements
+        .map((item) => item.category)
+        .filter(Boolean),
+    ),
+  ].sort();
+  const needle = query.trim().toLowerCase();
   const entries = data.achievements.achievements
     .filter((item) =>
       day ? item.date === day : item.date.startsWith(`${year}-`),
+    )
+    .filter(
+      (item) =>
+        day ||
+        ((!category || item.category === category) &&
+          (!needle ||
+            `${item.title} ${item.notes}`.toLowerCase().includes(needle))),
     )
     .sort((a, b) => b.date.localeCompare(a.date));
   return (
@@ -37,7 +61,7 @@ export function AchievementsPage({ day }: { day?: string }) {
             <Award size={16} /> YOUR PROGRESS LOG
           </span>
           {day ? (
-            <h2>Achievements for {day}</h2>
+            <h2>Achievements for {shownDay}</h2>
           ) : (
             <h1>
               Achievements<span>_</span>
@@ -98,10 +122,37 @@ export function AchievementsPage({ day }: { day?: string }) {
                 </div>
               )}
             </div>
+            {!day && (
+              <div className="achievement-filters">
+                <label>
+                  Search wins
+                  <input
+                    type="search"
+                    value={query}
+                    placeholder="Title or notes"
+                    onChange={(event) => setQuery(event.target.value)}
+                  />
+                </label>
+                <label>
+                  Category
+                  <select
+                    value={category}
+                    onChange={(event) => setCategory(event.target.value)}
+                  >
+                    <option value="">All categories</option>
+                    {categories.map((value) => (
+                      <option key={value}>{value}</option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+            )}
             <AchievementList entries={entries} />
             {!entries.length && (
               <p className="day-card-description">
-                No wins recorded for {day ?? year} yet. Start with one.
+                {needle || category
+                  ? 'No wins match these filters.'
+                  : `No wins recorded for ${shownDay ?? year} yet. Start with one.`}
               </p>
             )}
           </section>

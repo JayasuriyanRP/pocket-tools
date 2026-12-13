@@ -62,6 +62,9 @@ export function AchievementForm({
             required
             onChange={(event) => setDate(event.target.value)}
           />
+          {day && (
+            <small>Wins are logged on the day selected in the planner.</small>
+          )}
         </label>
         <label className="day-label">
           Achievement title

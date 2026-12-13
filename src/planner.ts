@@ -20,6 +20,12 @@ export function isDate(value: string) {
   const date = new Date(`${value}T12:00:00`);
   return !Number.isNaN(date.getTime()) && localDate(date) === value;
 }
+export function shiftDate(date: string, offset: number) {
+  const next = new Date(`${date}T12:00:00`);
+  next.setDate(next.getDate() + offset);
+  const key = localDate(next);
+  return isDate(key) ? key : '';
+}
 export function isPriority(value: unknown): value is Priority {
   return priorities.some((priority) => priority === value);
 }

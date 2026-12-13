@@ -2,10 +2,17 @@ import { useRef, useState } from 'react';
 import { Download, Upload } from 'lucide-react';
 import { parseBackup } from './app-data.ts';
 import { useAppData } from './app-data-context.tsx';
+import { markExported } from './backup-reminder.ts';
 import { localDate } from './planner.ts';
 import { download } from './utils.ts';
 
-export function BackupControls({ disabled = false }: { disabled?: boolean }) {
+export function BackupControls({
+  disabled = false,
+  onExported,
+}: {
+  disabled?: boolean;
+  onExported?: () => void;
+}) {
   const { data, commit } = useAppData();
   const input = useRef<HTMLInputElement>(null);
   const request = useRef(0);
@@ -39,12 +46,14 @@ export function BackupControls({ disabled = false }: { disabled?: boolean }) {
       <div className="day-backups">
         <button
           className="secondary-button"
-          onClick={() =>
+          onClick={() => {
             download(
               new Blob([JSON.stringify(data)], { type: 'application/json' }),
               `pocket-tools-complete-${localDate()}.json`,
-            )
-          }
+            );
+            markExported();
+            onExported?.();
+          }}
         >
           <Download size={16} /> Export all data
         </button>

@@ -40,7 +40,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
 }
 .day-date-row input {
@@ -56,7 +56,7 @@
   align-items: center;
   gap: 5px;
   margin-left: auto;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--accent);
 }
 .day-save-status.unsaved {
@@ -64,8 +64,8 @@
 }
 .day-quote {
   display: flex;
-  gap: 16px;
-  padding: 22px 25px;
+  gap: 14px;
+  padding: 14px 20px;
   background: var(--accent-soft);
   border: 1px solid var(--border);
   border-radius: 13px;
@@ -74,14 +74,14 @@
 }
 .day-quote blockquote {
   font-family: var(--font-ui);
-  font-size: 17px;
+  font-size: 15px;
   font-weight: 700;
   line-height: 1.65;
   color: var(--accent);
   margin: 0 0 7px;
 }
 .day-quote small {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--accent);
 }
 .day-layout {
@@ -104,7 +104,7 @@
   letter-spacing: -0.3px;
 }
 .day-card-description {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
   margin: 8px 0 15px;
   line-height: 1.8;
@@ -116,12 +116,12 @@
   gap: 10px;
 }
 .day-card-heading p {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
   margin-top: 7px;
 }
 .day-card-heading > span {
-  font-size: 10px;
+  font-size: 12px;
   white-space: nowrap;
   color: var(--accent);
   background: var(--accent-soft);
@@ -147,7 +147,7 @@
 .day-progress small {
   display: block;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 12px;
   margin-top: 9px;
 }
 .day-fields {
@@ -165,7 +165,7 @@
   display: flex;
   flex-direction: column;
   gap: 7px;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--muted);
   min-width: 0;
 }
@@ -230,7 +230,7 @@
   border: 0;
   background: var(--surface-alt);
   color: var(--muted);
-  font-size: 10px;
+  font-size: 12px;
   padding: 5px;
   border-radius: 5px;
   max-width: 80px;
@@ -253,7 +253,7 @@
   margin: 12px 0 8px;
 }
 .day-empty p {
-  font-size: 11px;
+  font-size: 12px;
 }
 .day-details {
   display: flex;
@@ -264,7 +264,7 @@
   display: flex;
   flex-direction: column;
   gap: 9px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
   margin-top: 15px;
 }
@@ -287,7 +287,7 @@
   color: var(--accent);
 }
 .day-privacy p {
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.9;
 }
 .day-import-confirm {
@@ -302,7 +302,7 @@
   font-size: 13px;
 }
 .day-import-confirm p {
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.8;
   margin: 9px 0 16px;
 }
@@ -369,7 +369,7 @@
     display: flex;
   }
   .day-edit-title {
-    font-size: 11px;
+    font-size: 12px;
   }
   .day-task-list li {
     gap: 5px;
@@ -378,9 +378,224 @@
     width: 65px;
   }
   .day-backups .secondary-button {
-    font-size: 11px;
+    font-size: 12px;
   }
   .day-date-row .secondary-button {
     padding: 9px 10px;
+  }
+}
+
+.day-label small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.day-reminder {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-alt);
+  color: var(--muted);
+}
+.day-reminder svg {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+.day-reminder p {
+  flex: 1;
+  font-size: 12px;
+  min-width: 200px;
+}
+
+.day-carry {
+  margin-top: 14px;
+}
+
+.pv-tabs {
+  display: flex;
+  gap: 6px;
+  margin: 22px 0 6px;
+  flex-wrap: wrap;
+}
+.pv-tabs button {
+  min-height: 40px;
+  padding: 8px 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 12px;
+}
+.pv-tabs button.active {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+}
+.pv-nav {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 20px 0 8px;
+}
+.pv-nav h2 {
+  font-family: var(--font-ui);
+  font-size: 18px;
+  min-width: 170px;
+  text-align: center;
+}
+.pv-summary {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 6px 0 16px;
+}
+.pv-week {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 12px;
+}
+.pv-week .day-card {
+  padding: 14px;
+}
+.pv-week ul {
+  list-style: none;
+  padding: 0;
+  margin: 10px 0 0;
+  font-size: 12px;
+  display: grid;
+  gap: 6px;
+}
+.pv-week li.done {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+.pv-day-head {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  background: none;
+  border: 0;
+  color: var(--accent);
+  padding: 6px 0;
+  min-height: 36px;
+  font-size: 12px;
+}
+.pv-goal,
+.pv-empty {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 6px;
+}
+.pv-month {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 4px;
+}
+.pv-month th {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 600;
+}
+.pv-month td {
+  padding: 0;
+}
+.pv-cell {
+  width: 100%;
+  min-height: 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+  overflow: hidden;
+}
+.pv-cell.has-tasks {
+  background: var(--accent-soft);
+}
+.pv-cell span {
+  color: var(--accent);
+}
+.pv-cell small {
+  color: var(--muted);
+  font-size: 11px;
+}
+.pv-filters {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 20px 0 8px;
+}
+.pv-filters label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.pv-filters label:first-child {
+  flex: 1;
+  min-width: 220px;
+}
+.pv-filters input,
+.pv-filters select {
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+}
+.pv-results {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+.pv-results button {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  flex-wrap: wrap;
+  width: 100%;
+  text-align: left;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+}
+.pv-kind {
+  color: var(--accent);
+  text-transform: capitalize;
+}
+.pv-text {
+  flex: 1;
+  min-width: 150px;
+}
+@media (max-width: 600px) {
+  .pv-cell {
+    min-height: 52px;
+    padding: 4px;
+  }
+  .pv-cell small {
+    display: none;
+  }
+  .pv-month {
+    border-spacing: 2px;
   }
 }

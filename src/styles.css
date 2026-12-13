@@ -538,6 +538,14 @@ main {
   padding: 5px;
   border-radius: 5px;
 }
+.icon-button {
+  min-width: 44px;
+  min-height: 44px;
+}
+.icon-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
 .favorite-button:hover,
 .favorite-button.saved {
   color: var(--accent);
@@ -815,7 +823,7 @@ footer a {
 .primary-button {
   background: var(--accent);
   border: 1px solid var(--border);
-  color: var(--text);
+  color: var(--on-accent);
 }
 .primary-button:hover {
   background: var(--accent);

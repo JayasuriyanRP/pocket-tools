@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { PDFViewer, Button, ToolbarItem } from '@embedpdf/viewer-react';
+import { PDFViewer, ToolbarItem } from '@embedpdf/viewer-react';
+import { ArrowDownToLine } from 'lucide-react';
 import type {
   DocumentEntry,
   Viewer,
@@ -160,11 +161,6 @@ export default function PDFEditor({
           Split active PDF
         </button>
       </div>
-      <p className="hint">
-        Each source opens in its own tab. Use the viewer's native annotation,
-        form, signature, redaction, page and history tools. Merge/split include
-        current edits and flatten form fields; sources stay unchanged.
-      </p>
       {documents && (
         <div
           className="sdk-pdf-editor"
@@ -186,7 +182,7 @@ export default function PDFEditor({
                 font: theme.font,
               },
             }}
-            style={{ height: '76dvh', width: '100%' }}
+            style={{ height: '100%', width: '100%' }}
             layout={downloadLayout}
             onReady={(handle) => {
               viewer.current = handle;
@@ -202,17 +198,36 @@ export default function PDFEditor({
             }}
           >
             <ToolbarItem id="prepare-download">
-              <Button
-                label="Prepare PDF download"
-                icon="download"
+              <button
+                type="button"
+                aria-label="Prepare PDF download"
+                title="Prepare PDF download"
+                disabled={busy || !ready}
+                style={{
+                  color: theme.text,
+                  background: theme.surface,
+                  border: 0,
+                  padding: 8,
+                  borderRadius: 'var(--radius-sm)',
+                }}
                 onClick={() => {
                   if (!busy) void save('active');
                 }}
-              />
+              >
+                <ArrowDownToLine size={18} />
+              </button>
             </ToolbarItem>
           </PDFViewer>
         </div>
       )}
+      <details className="editor-help">
+        <summary>PDF editing &amp; export tips</summary>
+        <p className="hint">
+          Each source opens in its own tab. Use the viewer's native annotation,
+          form, signature, redaction, page and history tools. Merge/split
+          include current edits and flatten form fields; sources stay unchanged.
+        </p>
+      </details>
       {!documents && !error && <p role="status">Opening PDF sources...</p>}
       {busy && <p role="status">Preparing edited PDFs...</p>}
       {error && (

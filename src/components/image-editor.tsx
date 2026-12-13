@@ -175,12 +175,6 @@ export default function ImageEditor({
           </label>
         )}
       </div>
-      <p className="hint">
-        Use the editor's tools, contextual options, layers and history. Export
-        prepares a download below. Image format and quality are selected in its
-        Export menu. Original size is the default crop/export frame; choose Free
-        before changing the canvas dimensions.
-      </p>
       {ready && (
         <div
           className="sdk-image-editor"
@@ -198,7 +192,7 @@ export default function ImageEditor({
             fitMode="contain"
             exportTarget={size}
             width="100%"
-            height="72dvh"
+            height="100%"
             baseColor={theme.background}
             accentColor={theme.accent}
             themeMode={theme.mode}
@@ -216,10 +210,20 @@ export default function ImageEditor({
         </div>
       )}
       {!ready && !error && <p role="status">Opening image...</p>}
-      <p className="warning">
-        AI background removal runs locally and downloads ~44 MB plus its runtime
-        on first use. Resize to at most 4096 pixels per side before using it.
-      </p>
+      <details className="editor-help">
+        <summary>Editing tips &amp; local AI requirements</summary>
+        <p className="hint">
+          Use the editor's tools, contextual options, layers and history. Export
+          prepares a download below. Image format and quality are selected in
+          its Export menu. Original size is the default crop/export frame;
+          choose Free before changing the canvas dimensions.
+        </p>
+        <p className="warning">
+          AI background removal runs locally and downloads ~44 MB plus its
+          runtime on first use. Resize to at most 4096 pixels per side before
+          using it.
+        </p>
+      </details>
       {running && (
         <button
           className="secondary-button"

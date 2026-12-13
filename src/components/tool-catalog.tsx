@@ -86,7 +86,11 @@ export function ToolCatalog({
           const Icon = icons[tool.icon];
           const saved = favorites.includes(tool.id);
           return (
-            <article className="tool-card" key={tool.id}>
+            <article
+              className="tool-card"
+              data-category={tool.category}
+              key={tool.id}
+            >
               <div className="card-top">
                 <span
                   className={`tool-icon ${tool.category.split(' ')[0].toLowerCase()}`}

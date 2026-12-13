@@ -1,7 +1,12 @@
 .tool-dialog.editor-dialog {
-  width: min(1440px, calc(100% - 28px));
-  height: calc(100dvh - 28px);
-  max-height: calc(100dvh - 28px);
+  inset: 0;
+  width: 100dvw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
 }
 .tool-dialog[open] {
   display: flex;
@@ -25,6 +30,45 @@
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
   padding: var(--space-md) var(--space-lg);
+}
+.editor-dialog .dialog-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding: var(--space-sm);
+}
+.editor-dialog .dialog-content > * {
+  flex-shrink: 0;
+}
+.editor-dialog .private-note {
+  margin: 0;
+}
+.editor-dialog .status:empty {
+  display: none;
+}
+.editor-dialog .interactive-editor {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-sm);
+  min-height: min(480px, 65dvh);
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.editor-dialog .sdk-image-editor,
+.editor-dialog .sdk-pdf-editor {
+  flex: 1;
+  min-height: min(320px, 50dvh);
+}
+.editor-help > summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.editor-help p {
+  margin: var(--space-sm) 0;
 }
 .interactive-editor {
   border-top: 1px solid var(--border);
@@ -151,19 +195,109 @@
 }
 .qr-preview {
   display: block;
-  width: min(320px, 100%);
   height: auto;
-  margin: var(--space-md) auto;
 }
-.qr-preview-container {
-  max-width: 100%;
-  overflow: auto;
+.editor-dialog .qr-editor {
+  min-height: min(480px, calc(100dvh - 110px));
+}
+.qr-editor .editor-menu-bar {
+  flex-shrink: 0;
+  margin: 0;
+}
+.qr-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 360px);
+  gap: var(--space-md);
+  flex: 1;
+  min-height: 0;
+}
+.qr-canvas,
+.qr-sidebar {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.qr-canvas {
   background: var(--surface-alt);
 }
-.qr-preview-container .qr-preview {
-  max-width: none;
+.qr-canvas-heading,
+.qr-settings-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+  flex-shrink: 0;
+  padding: var(--space-sm);
+  border-bottom: 1px solid var(--border);
+}
+.qr-canvas-heading h3 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+.qr-canvas-heading span {
+  margin-left: auto;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.qr-canvas-surface {
+  --qr-fit-size: min(420px, 100%);
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--space-sm);
+}
+.qr-canvas-surface .qr-preview {
+  flex-shrink: 0;
+  max-height: 100%;
+  object-fit: contain;
+  margin: auto;
+}
+.qr-preview-pending {
+  opacity: 0.4;
+}
+.qr-canvas-status {
+  flex-shrink: 0;
+  min-height: 2rem;
+  padding: var(--space-sm);
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.qr-canvas-status p {
+  margin: 0;
+}
+.qr-placeholder {
+  margin: auto;
+  padding: var(--space-md);
+  text-align: center;
+  color: var(--muted);
+}
+.qr-settings-tabs button {
+  flex: 1;
+}
+.qr-settings-tabs button[aria-pressed='true'] {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.qr-settings {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-md);
+}
+.qr-settings-panel:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+}
+.qr-settings .editor-controls {
+  align-items: stretch;
 }
 .tool-fields .qr-checkbox {
   flex-direction: row;
@@ -198,5 +332,37 @@
   }
   .editor-toolbar > button {
     flex: 1 1 auto;
+  }
+  .editor-dialog .dialog-heading p,
+  .editor-dialog .dialog-content > .editor-toolbar > .hint {
+    display: none;
+  }
+  .editor-dialog .dialog-heading {
+    padding: var(--space-sm);
+  }
+}
+@media (max-width: 800px) {
+  .qr-workspace {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+  }
+  .qr-canvas {
+    flex: 0 0 clamp(170px, 32dvh, 260px);
+  }
+  .qr-canvas-surface {
+    --qr-fit-size: min(160px, 100%);
+  }
+  .qr-sidebar {
+    flex: 1;
+  }
+}
+@media (min-width: 601px) and (max-height: 500px) {
+  .qr-workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(240px, 320px);
+  }
+  .qr-canvas-surface {
+    --qr-fit-size: min(220px, 100%);
   }
 }

@@ -18,6 +18,24 @@
   --error-soft: #ffe9ed;
   --shadow: #10274918;
   --overlay: #07132988;
+  --images-card: #eef4ff;
+  --images-card-border: #c4d8ff;
+  --images-ink: #1764d6;
+  --pdfs-card: #fff0f2;
+  --pdfs-card-border: #f3bec8;
+  --pdfs-ink: #9f2541;
+  --video-card: #f3edff;
+  --video-card-border: #dbc9f5;
+  --video-ink: #6737af;
+  --audio-card: #eefaf2;
+  --audio-card-border: #b5deca;
+  --audio-ink: #18734c;
+  --text-card: #e9f8fc;
+  --text-card-border: #afdce5;
+  --text-ink: #0e667d;
+  --files-card: #fff8e4;
+  --files-card-border: #e5d09d;
+  --files-ink: #805200;
   --font-code:
     'Cascadia Code', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
   --font-sans: system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -56,4 +74,22 @@
   --error-soft: #422030;
   --shadow: #00000040;
   --overlay: #000000aa;
+  --images-card: #142845;
+  --images-card-border: #2c4a75;
+  --images-ink: #94bdff;
+  --pdfs-card: #351d2b;
+  --pdfs-card-border: #683547;
+  --pdfs-ink: #ffb3bf;
+  --video-card: #291f40;
+  --video-card-border: #513c74;
+  --video-ink: #c9b0ff;
+  --audio-card: #142e27;
+  --audio-card-border: #2c6048;
+  --audio-ink: #9ae5bd;
+  --text-card: #142e38;
+  --text-card-border: #2b5867;
+  --text-ink: #8cdbef;
+  --files-card: #342c1d;
+  --files-card-border: #695430;
+  --files-ink: #efd196;
 }

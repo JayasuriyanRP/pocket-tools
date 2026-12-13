@@ -1,0 +1,43 @@
+diff --git a/node_modules/@ascentsparksoftware/react-image-editor/dist/index.js b/node_modules/@ascentsparksoftware/react-image-editor/dist/index.js
+index 3deb6b6..784698c 100644
+--- a/node_modules/@ascentsparksoftware/react-image-editor/dist/index.js
++++ b/node_modules/@ascentsparksoftware/react-image-editor/dist/index.js
+@@ -1848,9 +1848,16 @@ var EditorEngine = class _EditorEngine {
+     if (!image) {
+       return;
+     }
+-    const cw = this.canvas.getWidth();
+-    const ch = this.canvas.getHeight();
+-    const frame = defaultCropFrame(cw, ch, ratio, 0.84);
++    const zoom = this.canvas.getZoom();
++    const vpt = this.canvas.viewportTransform;
++    const cw = this.canvas.getWidth() / zoom;
++    const ch = this.canvas.getHeight() / zoom;
++    const rect = defaultCropFrame(cw, ch, ratio, 0.84);
++    const frame = {
++      ...rect,
++      left: rect.left - vpt[4] / zoom,
++      top: rect.top - vpt[5] / zoom
++    };
+     this.cropRegion = frame;
+     const cover = this.coverScaleFor(frame);
+     this.imageCropFitScale = cover;
+@@ -3478,7 +3485,17 @@ var EditorEngine = class _EditorEngine {
+   /** Resize the editing surface. */
+   setSize(width, height) {
+     this.canvas.setDimensions({ width, height });
+-    this.fitBaseImage();
++    const region = this.cropRegion;
++    if (region) {
++      const zoom = Math.min(width / region.width, height / region.height) * 0.84;
++      this.canvas.setViewportTransform([
++        zoom, 0, 0, zoom,
++        width / 2 - (region.left + region.width / 2) * zoom,
++        height / 2 - (region.top + region.height / 2) * zoom
++      ]);
++    } else {
++      this.fitBaseImage();
++    }
+     this.canvas.requestRenderAll();
+   }
+   /** Tear down the Fabric canvas and release resources. */

@@ -82,55 +82,94 @@ dialog::backdrop {
   color: var(--accent);
   border-color: var(--border);
 }
-.theme-control {
+.settings-link {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.settings-page {
+  padding-top: var(--space-lg);
+}
+.settings-page h1,
+.settings-card h2 {
   display: flex;
   align-items: center;
   gap: var(--space-sm);
-  margin-left: auto;
-  position: relative;
-  flex-shrink: 0;
 }
-.appearance-settings summary {
-  list-style: none;
-  cursor: pointer;
-}
-.appearance-settings summary::-webkit-details-marker {
-  display: none;
-}
-.appearance-panel {
-  position: absolute;
-  top: calc(100% + var(--space-sm));
-  right: 0;
-  z-index: 10;
-  width: 240px;
-  padding: var(--space-md);
+.settings-card {
+  max-width: 760px;
+  padding: var(--space-lg);
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: 0 8px 28px var(--shadow);
 }
-.appearance-panel label {
+.settings-card h2 {
+  margin-bottom: var(--space-lg);
+  font-size: 1.1rem;
+}
+.settings-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: var(--space-md);
+}
+.settings-fields label {
   display: grid;
   gap: var(--space-sm);
-  margin-bottom: var(--space-md);
+  color: var(--muted);
+  font-size: 0.85rem;
 }
-.appearance-panel select {
-  min-width: 0;
+.settings-fields select {
   width: 100%;
+  min-width: 0;
+  min-height: 44px;
   padding: var(--space-sm);
-  color: var(--text);
   background: var(--surface-alt);
+  color: var(--text);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
 }
-.appearance-panel p {
-  font-size: 11px;
-  line-height: 1.6;
-  color: var(--muted);
+.tool-card[data-category='Images'] {
+  --card-surface: var(--images-card);
+  --card-border: var(--images-card-border);
+  --card-ink: var(--images-ink);
 }
-.appearance-settings summary:focus-visible {
-  outline: 2px solid var(--accent);
+.tool-card[data-category='PDFs'] {
+  --card-surface: var(--pdfs-card);
+  --card-border: var(--pdfs-card-border);
+  --card-ink: var(--pdfs-ink);
+}
+.tool-card[data-category='Video'] {
+  --card-surface: var(--video-card);
+  --card-border: var(--video-card-border);
+  --card-ink: var(--video-ink);
+}
+.tool-card[data-category='Audio'] {
+  --card-surface: var(--audio-card);
+  --card-border: var(--audio-card-border);
+  --card-ink: var(--audio-ink);
+}
+.tool-card[data-category='Text & code'] {
+  --card-surface: var(--text-card);
+  --card-border: var(--text-card-border);
+  --card-ink: var(--text-ink);
+}
+.tool-card[data-category='Files'] {
+  --card-surface: var(--files-card);
+  --card-border: var(--files-card-border);
+  --card-ink: var(--files-ink);
+}
+.tool-card {
+  background: var(--card-surface, var(--surface));
+  border-color: var(--card-border, var(--border));
+}
+.tool-card:hover {
+  border-color: var(--card-ink, var(--accent));
+}
+.tool-card .tool-icon {
+  color: var(--card-ink, var(--accent));
+  background: var(--surface);
+}
+.tool-card .card-bottom > span {
+  color: var(--card-ink, var(--muted));
 }
 ::selection {
   background: var(--accent);
@@ -144,22 +183,6 @@ progress {
 }
 .results pre {
   font-family: var(--font-code);
-}
-.theme-toggle {
-  padding: 8px 10px;
-  white-space: nowrap;
-}
-.theme-error {
-  position: absolute;
-  top: 65px;
-  right: 20px;
-  padding: 12px;
-  max-width: 300px;
-  background: var(--error-soft);
-  color: var(--error);
-  border: 1px solid var(--error);
-  z-index: 6;
-  font-size: 11px;
 }
 .free-badge {
   margin-left: 20px;
@@ -219,12 +242,6 @@ textarea::placeholder {
   border-color: var(--accent);
 }
 @media (max-width: 600px) {
-  .theme-toggle span {
-    display: none;
-  }
-  .theme-control {
-    margin-left: auto;
-  }
   .free-badge {
     display: none;
   }
@@ -241,14 +258,5 @@ textarea::placeholder {
   .breadcrumb {
     flex: 1 1 120px;
     min-width: 0;
-  }
-  .appearance-settings summary {
-    padding: 7px;
-  }
-  .appearance-settings summary span {
-    display: none;
-  }
-  .theme-toggle {
-    padding: 7px;
   }
 }

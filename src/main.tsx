@@ -15,6 +15,7 @@ import {
   Layers,
   Menu,
   ShieldCheck,
+  Settings,
   Sparkles,
   Star,
   Video,
@@ -26,7 +27,9 @@ import { ToolDialog } from './components/tool-dialog.tsx';
 import { ToolCatalog } from './components/tool-catalog.tsx';
 import { MyDay } from './my-day.tsx';
 import { AchievementsPage } from './achievements-page.tsx';
-import { ThemeToggle } from './theme.tsx';
+import { ThemeSync } from './theme.tsx';
+import { SettingsPage } from './settings-page.tsx';
+import type { PageView } from './types/page.ts';
 import { AppDataProvider, useAppData } from './app-data-context.tsx';
 import './styles.css';
 import './tokens.css';
@@ -42,27 +45,49 @@ const categoryIcons = [
   Archive,
 ];
 
+function pageFromHash(): PageView {
+  switch (window.location.hash) {
+    case '#my-day':
+      return 'my-day';
+    case '#achievements':
+      return 'achievements';
+    case '#settings':
+      return 'settings';
+    default:
+      return 'tools';
+  }
+}
+
 function App() {
   const { data, commit, error } = useAppData();
-  const [myDay, setMyDay] = useState(() => window.location.hash === '#my-day');
-  const [achievements, setAchievements] = useState(
-    () => window.location.hash === '#achievements',
-  );
+  const [page, setPage] = useState<PageView>(pageFromHash);
+  const myDay = page === 'my-day';
+  const achievements = page === 'achievements';
+  const settings = page === 'settings';
   const [category, setCategory] = useState('All tools');
   const [search, setSearch] = useState('');
   const [favoriteOnly, setFavoriteOnly] = useState(false);
   const favorites = data.favorites;
   const [active, setActive] = useState<Tool | null>(null);
   const [mobileMenu, setMobileMenu] = useState(false);
+  const showHero =
+    page === 'tools' &&
+    category === 'All tools' &&
+    !favoriteOnly &&
+    !search.trim();
   useEffect(() => {
     function navigate() {
-      setMyDay(window.location.hash === '#my-day');
-      setAchievements(window.location.hash === '#achievements');
+      setPage(pageFromHash());
       setMobileMenu(false);
     }
     window.addEventListener('hashchange', navigate);
     return () => window.removeEventListener('hashchange', navigate);
   }, []);
+  function navigateTo(next: PageView) {
+    setPage(next);
+    setMobileMenu(false);
+    window.location.hash = next === 'tools' ? '' : next;
+  }
   function toggleFavorite(id: string) {
     const next = favorites.includes(id)
       ? favorites.filter((value) => value !== id)
@@ -74,13 +99,12 @@ function App() {
     setCategory(value);
     setFavoriteOnly(false);
     setMobileMenu(false);
-    setMyDay(false);
-    setAchievements(false);
-    if (window.location.hash) window.location.hash = '';
+    navigateTo('tools');
   }
 
   return (
     <div className="app-shell">
+      <ThemeSync />
       <aside className={`sidebar ${mobileMenu ? 'mobile-open' : ''}`}>
         <a className="brand" href="./">
           <img
@@ -96,24 +120,14 @@ function App() {
         <div className="workspace-label">YOUR EVERYDAY TOOLKIT</div>
         <button
           className={`nav-item ${myDay ? 'selected' : ''}`}
-          onClick={() => {
-            window.location.hash = 'my-day';
-            setMyDay(true);
-            setAchievements(false);
-            setMobileMenu(false);
-          }}
+          onClick={() => navigateTo('my-day')}
         >
           <CalendarCheck size={19} />
           <span>My Day</span>
         </button>
         <button
           className={`nav-item ${achievements ? 'selected' : ''}`}
-          onClick={() => {
-            window.location.hash = 'achievements';
-            setAchievements(true);
-            setMyDay(false);
-            setMobileMenu(false);
-          }}
+          onClick={() => navigateTo('achievements')}
         >
           <Sparkles size={19} />
           <span>Achievements</span>
@@ -124,7 +138,7 @@ function App() {
             return (
               <button
                 key={value}
-                className={`nav-item ${category === value && !favoriteOnly && !myDay && !achievements ? 'selected' : ''}`}
+                className={`nav-item ${category === value && !favoriteOnly && page === 'tools' ? 'selected' : ''}`}
                 onClick={() => selectCategory(value)}
               >
                 <Icon size={19} />
@@ -140,7 +154,7 @@ function App() {
         </nav>
         <div className="nav-divider" />
         <button
-          className={`nav-item ${favoriteOnly && !myDay && !achievements ? 'selected' : ''}`}
+          className={`nav-item ${favoriteOnly && page === 'tools' ? 'selected' : ''}`}
           onClick={() => {
             selectCategory('All tools');
             setFavoriteOnly(true);
@@ -149,6 +163,13 @@ function App() {
           <Star size={19} />
           <span>My favorites</span>
           <small>{favorites.length}</small>
+        </button>
+        <button
+          className={`nav-item ${settings ? 'selected' : ''}`}
+          onClick={() => navigateTo('settings')}
+        >
+          <Settings size={19} />
+          <span>Settings</span>
         </button>
         <div className="sidebar-note">
           <span className="privacy-icon">
@@ -182,19 +203,29 @@ function App() {
           <div className="breadcrumb">
             Your workspace <ChevronRight size={14} />
             <strong>
-              {achievements
-                ? 'Achievements'
-                : myDay
-                  ? 'My Day'
-                  : favoriteOnly
-                    ? 'My favorites'
-                    : category}
+              {settings
+                ? 'Settings'
+                : achievements
+                  ? 'Achievements'
+                  : myDay
+                    ? 'My Day'
+                    : favoriteOnly
+                      ? 'My favorites'
+                      : category}
             </strong>
           </div>
-          <ThemeToggle />
-          <span className="free-badge">
-            <span /> Free. No sign-up. No catch.
-          </span>
+          <button
+            className="icon-button settings-link"
+            aria-label="Open settings"
+            onClick={() => navigateTo('settings')}
+          >
+            <Settings size={20} />
+          </button>
+          {showHero && (
+            <span className="free-badge">
+              <span /> Free. No sign-up. No catch.
+            </span>
+          )}
         </header>
         {error && (
           <p role="alert" className="error">
@@ -208,56 +239,59 @@ function App() {
           <div hidden={!achievements}>
             <AchievementsPage />
           </div>
-          {!myDay && !achievements && (
+          {settings && <SettingsPage />}
+          {page === 'tools' && (
             <>
-              <section className="hero">
-                <div>
-                  <span className="eyebrow">
-                    <Sparkles size={15} /> A LITTLE HELP GOES A LONG WAY
-                  </span>
-                  <h1>
-                    Small tools.
-                    <br />
-                    <span>Big possibilities.</span>
-                  </h1>
-                  <p>
-                    Compress, convert, create. Your everyday tasks,
-                    <br className="desktop-break" /> made a little easier — and
-                    a whole lot more private.
-                  </p>
-                  <div className="hero-features">
-                    <span>
-                      <ShieldCheck size={16} /> Private by design
+              {showHero && (
+                <section className="hero">
+                  <div>
+                    <span className="eyebrow">
+                      <Sparkles size={15} /> A LITTLE HELP GOES A LONG WAY
                     </span>
-                    <span>
-                      <Zap size={16} /> Free to use
-                    </span>
-                    <span>
-                      <Heart size={16} /> No account needed
-                    </span>
+                    <h1>
+                      Small tools.
+                      <br />
+                      <span>Big possibilities.</span>
+                    </h1>
+                    <p>
+                      Compress, convert, create. Your everyday tasks,
+                      <br className="desktop-break" /> made a little easier —
+                      and a whole lot more private.
+                    </p>
+                    <div className="hero-features">
+                      <span>
+                        <ShieldCheck size={16} /> Private by design
+                      </span>
+                      <span>
+                        <Zap size={16} /> Free to use
+                      </span>
+                      <span>
+                        <Heart size={16} /> No account needed
+                      </span>
+                    </div>
                   </div>
-                </div>
-                <div className="hero-art" aria-hidden="true">
-                  <div className="orbit orbit-one" />
-                  <div className="orbit orbit-two" />
-                  <div className="art-tile tile-image">
-                    <Image size={42} />
+                  <div className="hero-art" aria-hidden="true">
+                    <div className="orbit orbit-one" />
+                    <div className="orbit orbit-two" />
+                    <div className="art-tile tile-image">
+                      <Image size={42} />
+                    </div>
+                    <div className="art-tile tile-pdf">
+                      <FileText size={37} />
+                      <small>PDF</small>
+                    </div>
+                    <div className="art-tile tile-code">
+                      <Braces size={34} />
+                    </div>
+                    <div className="art-tile tile-video">
+                      <Video size={35} />
+                    </div>
+                    <span className="art-spark spark-one">+</span>
+                    <span className="art-spark spark-two">+</span>
+                    <span className="art-dot" />
                   </div>
-                  <div className="art-tile tile-pdf">
-                    <FileText size={37} />
-                    <small>PDF</small>
-                  </div>
-                  <div className="art-tile tile-code">
-                    <Braces size={34} />
-                  </div>
-                  <div className="art-tile tile-video">
-                    <Video size={35} />
-                  </div>
-                  <span className="art-spark spark-one">+</span>
-                  <span className="art-spark spark-two">+</span>
-                  <span className="art-dot" />
-                </div>
-              </section>
+                </section>
+              )}
               <ToolCatalog
                 category={category}
                 favoriteOnly={favoriteOnly}
@@ -268,21 +302,25 @@ function App() {
                 onToggleFavorite={toggleFavorite}
                 onOpenTool={setActive}
               />
-              <section className="trust-banner">
-                <span className="trust-icon">
-                  <ShieldCheck size={26} />
-                </span>
-                <div>
-                  <h3>What happens in your browser, stays in your browser.</h3>
-                  <p>
-                    No uploads. No tracking scripts. No awkward sign-ups. Just
-                    tools that work for you.
-                  </p>
-                </div>
-                <span className="trust-badge">
-                  <Check size={15} /> Privacy first
-                </span>
-              </section>
+              {showHero && (
+                <section className="trust-banner">
+                  <span className="trust-icon">
+                    <ShieldCheck size={26} />
+                  </span>
+                  <div>
+                    <h3>
+                      What happens in your browser, stays in your browser.
+                    </h3>
+                    <p>
+                      No uploads. No tracking scripts. No awkward sign-ups. Just
+                      tools that work for you.
+                    </p>
+                  </div>
+                  <span className="trust-badge">
+                    <Check size={15} /> Privacy first
+                  </span>
+                </section>
+              )}
               <footer>
                 <span>
                   © {new Date().getFullYear()} Pocket Tools. A little more done,

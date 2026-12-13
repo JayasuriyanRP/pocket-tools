@@ -104,6 +104,15 @@ function ProcessingToolDialog({
   useEffect(() => {
     setResult(null);
   }, [options]);
+  useEffect(() => {
+    if (!editing) return;
+    const root = document.documentElement;
+    const overflow = root.style.overflow;
+    root.style.overflow = 'hidden';
+    return () => {
+      root.style.overflow = overflow;
+    };
+  }, [editing]);
 
   function choose(list: FileList | null) {
     if (!list) return;
@@ -639,15 +648,10 @@ function ProcessingToolDialog({
                     </figure>
                   </div>
                 )}
-                {((isImage && !isBackground) || tool.id === 'qr-code') &&
+                {isImage &&
+                  !isBackground &&
                   result.map((file, i) => (
-                    <ImagePreview
-                      key={i}
-                      blob={file.blob}
-                      name={
-                        tool.id === 'qr-code' ? 'Generated QR code' : file.name
-                      }
-                    />
+                    <ImagePreview key={i} blob={file.blob} name={file.name} />
                   ))}
                 {result.map((file, i) => (
                   <div className="result-file" key={i}>

@@ -20,8 +20,8 @@ export const tools: Tool[] = [
     icon: 'ruler',
     description:
       'Plan cabinets and optimise sheet cut lists with CNC export (WoodworkingShop).',
-    tag: 'External',
-    embed: 'https://rajwanyair.github.io/WoodworkingShop/',
+    tag: 'Offline',
+    embed: 'apps/woodworking/index.html',
   },
   {
     id: 'cadcraft',
@@ -29,8 +29,8 @@ export const tools: Tool[] = [
     category: 'Workshop',
     icon: 'drafting',
     description: 'Open-source 2D CAD and drafting that runs in the browser.',
-    tag: 'External',
-    embed: 'https://getartcraft.com/apps/cadcraft',
+    tag: 'Offline',
+    embed: 'apps/cadcraft/index.html',
   },
   {
     id: 'image-editor',

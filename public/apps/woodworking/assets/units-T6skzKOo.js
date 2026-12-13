@@ -1,0 +1,1 @@
+function e(e){let t=e/25.4,n=Math.floor(t),r=t-n,i=Math.round(r*16);if(i===0)return`${n}"`;if(i===16)return`${n+1}"`;let a=(e,t)=>t===0?e:a(t,e%t),o=a(i,16),s=i/o,c=16/o;return n>0?`${n}-${s}/${c}"`:`${s}/${c}"`}function t(t,n){return n===`imperial`?e(t):`${t} mm`}function n(e){return e===`imperial`?6:10}export{n,t};

@@ -1,0 +1,1 @@
+import{i as e}from"./vendor-B0s13NFB.js";var t=1,n=e(e=>({toasts:[],addToast:(n,r=`info`)=>{let i=t++;e(e=>({toasts:[...e.toasts,{id:i,message:n,type:r}]})),setTimeout(()=>e(e=>({toasts:e.toasts.filter(e=>e.id!==i)})),3500)},removeToast:t=>e(e=>({toasts:e.toasts.filter(e=>e.id!==t)}))}));export{n as t};

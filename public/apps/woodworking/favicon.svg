@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="WoodworkingShop">
+	<rect x="4" y="4" width="56" height="56" rx="13" fill="#183532" />
+	<rect x="13" y="11" width="38" height="43" rx="2" fill="#9b7048" stroke="#e7c887" stroke-width="2" />
+	<path d="M32 12v41" stroke="#183532" stroke-width="2" />
+	<rect x="17" y="15" width="12" height="33" rx="1" fill="none" stroke="#f2e9d7" stroke-opacity=".8" stroke-width="1.5" />
+	<rect x="35" y="15" width="12" height="33" rx="1" fill="none" stroke="#f2e9d7" stroke-opacity=".8" stroke-width="1.5" />
+	<path d="M29 29h2v7h-2zm4 0h2v7h-2z" fill="#e6b95c" />
+</svg>

@@ -1,0 +1,1 @@
+function e(e){return e===`he`||e===`ar`?`he`:`en`}export{e as t};

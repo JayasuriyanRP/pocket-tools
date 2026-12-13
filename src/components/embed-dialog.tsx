@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { ExternalLink, X } from 'lucide-react';
+import { ExternalLink, Maximize, X } from 'lucide-react';
 import type { Tool } from '../types/tool.ts';
 import { icons } from './tool-icons.ts';
 import '../embed.css';
@@ -12,7 +12,9 @@ export function EmbedDialog({
   close: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const frame = useRef<HTMLIFrameElement>(null);
   const Icon = icons[tool.icon];
+  const src = new URL(tool.embed ?? '', document.baseURI).href;
   useEffect(() => {
     const previous = document.activeElement;
     dialog.current?.showModal();
@@ -38,9 +40,17 @@ export function EmbedDialog({
           <h2 id="embed-title">{tool.name}</h2>
           <p>{tool.description}</p>
         </div>
+        <button
+          className="icon-button"
+          onClick={() => void frame.current?.requestFullscreen()}
+          aria-label="Full screen"
+          title="Full screen"
+        >
+          <Maximize />
+        </button>
         <a
           className="icon-button"
-          href={tool.embed}
+          href={src}
           target="_blank"
           rel="noopener noreferrer"
           aria-label="Open in a new tab"
@@ -55,15 +65,11 @@ export function EmbedDialog({
           <X />
         </button>
       </div>
-      <p className="hint embed-note">
-        This is an external site shown inside Pocket Tools. It is not run by
-        Pocket Tools, and the privacy promise here does not cover it.
-      </p>
       <iframe
+        ref={frame}
         className="embed-frame"
-        src={tool.embed}
+        src={src}
         title={tool.name}
-        loading="lazy"
         referrerPolicy="no-referrer"
         sandbox="allow-scripts allow-same-origin allow-forms allow-downloads allow-popups allow-modals"
         allow="fullscreen"

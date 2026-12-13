@@ -1,0 +1,1 @@
+import{n as e}from"./vendor-B0s13NFB.js";var t=e(()=>({getItem(e){try{return localStorage.getItem(e)}catch{return null}},setItem(e,t){try{localStorage.setItem(e,t)}catch{}},removeItem(e){try{localStorage.removeItem(e)}catch{}}}));export{t};

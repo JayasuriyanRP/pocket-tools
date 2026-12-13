@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 48" role="img" aria-label="Oak grain sample with brass inlay">
+  <defs>
+    <pattern id="grain" width="48" height="24" patternUnits="userSpaceOnUse">
+      <path d="M-8 7c12-8 21 7 34 0s21 7 34 0M-8 18c12-7 21 6 34 0s21 6 34 0" fill="none" stroke="#6f4930" stroke-opacity=".52" stroke-width="1.1" />
+    </pattern>
+  </defs>
+  <rect x="1" y="3" width="238" height="42" rx="5" fill="#c69a68" stroke="#183532" stroke-width="1.5" />
+  <rect x="7" y="8" width="226" height="32" rx="2" fill="url(#grain)" />
+  <path d="M18 8v32" stroke="#e6b95c" stroke-width="2" />
+  <circle cx="18" cy="24" r="2" fill="#183532" />
+</svg>

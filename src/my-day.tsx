@@ -20,7 +20,6 @@ import {
 } from './planner.ts';
 import type { Day, Planner, Priority, Task } from './planner.ts';
 import { useAppData } from './app-data-context.tsx';
-import { BackupControls } from './backup-controls.tsx';
 import { reminderDue, snoozeReminder } from './backup-reminder.ts';
 import { AchievementsPage } from './achievements-page.tsx';
 import { DayTaskList } from './components/day-task-list.tsx';
@@ -172,7 +171,6 @@ export function MyDay() {
             A simple plan. A fresh start. A little progress at your own pace.
           </p>
         </div>
-        <BackupControls onExported={() => setShowReminder(false)} />
       </div>
       <div className="pv-tabs" role="tablist" aria-label="Planner views">
         {views.map(([id, label]) => (
@@ -264,8 +262,9 @@ export function MyDay() {
             <div className="day-reminder" role="status">
               <ShieldCheck size={18} />
               <p>
-                It has been a while since your last backup. Export your data so
-                it survives clearing site data.
+                It has been a while since your last backup. Export your data
+                from <a href="#settings">Settings</a> so it survives clearing
+                site data.
               </p>
               <button
                 className="secondary-button"
@@ -381,8 +380,8 @@ export function MyDay() {
         <p>
           Your planner stays in this browser on this device. Reopen this page in
           the same browser to continue. Clearing site data or using private
-          browsing can erase it; export backups regularly. Nothing is uploaded
-          or synced.
+          browsing can erase it; export a backup from Settings regularly.
+          Nothing is uploaded or synced.
         </p>
       </div>
     </section>

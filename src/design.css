@@ -290,3 +290,7 @@ textarea::placeholder {
     min-width: 0;
   }
 }
+
+.settings-card + .settings-card {
+  margin-top: 16px;
+}

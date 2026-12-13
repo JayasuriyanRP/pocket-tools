@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Award } from 'lucide-react';
 import { useAppData } from './app-data-context.tsx';
-import { BackupControls } from './backup-controls.tsx';
 import { AchievementForm } from './components/achievement-form.tsx';
 import { AchievementList } from './components/achievement-list.tsx';
 import { YearReview } from './components/year-review.tsx';
@@ -69,7 +68,6 @@ export function AchievementsPage({
           )}
           <p>Keep the small wins. See how far you have come.</p>
         </div>
-        {!day && <BackupControls />}
       </div>
       {!day && (
         <p role="status" className="achievement-save">
@@ -162,10 +160,11 @@ export function AchievementsPage({
       {!day && (
         <div className="day-privacy">
           <p>
-            Export all data to back up tasks, achievements, favorites, and theme
-            together. Data stays in this browser/profile; clearing site data
-            removes it. Model downloads contact Hugging Face with normal request
-            metadata only. A cached model may be evicted by your browser.
+            Use Settings to export and import tasks, achievements, favorites,
+            and theme in one backup. Data stays in this browser/profile;
+            clearing site data removes it. Model downloads contact Hugging Face
+            with normal request metadata only. A cached model may be evicted by
+            your browser.
           </p>
         </div>
       )}

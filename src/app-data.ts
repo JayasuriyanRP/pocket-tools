@@ -5,6 +5,7 @@ import {
   parseAchievements,
 } from './achievements.ts';
 import { isRecord } from './utils.ts';
+import { legacyToolAliases } from './catalog.ts';
 import type { AppData } from './types/personal.ts';
 export type { AppData } from './types/personal.ts';
 
@@ -31,7 +32,13 @@ function parseFavorites(value: unknown): string[] {
     new Set(value).size !== value.length
   )
     throw new Error('Favorites data is invalid.');
-  return value;
+  return [
+    ...new Set(
+      value.map((id) =>
+        Object.hasOwn(legacyToolAliases, id) ? legacyToolAliases[id] : id,
+      ),
+    ),
+  ];
 }
 export function parseAppData(raw: string): AppData {
   if (new TextEncoder().encode(raw).length > 25 * 1024 ** 2)

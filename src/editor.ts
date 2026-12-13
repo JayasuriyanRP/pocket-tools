@@ -80,6 +80,38 @@ export function paintMarks(
       context.font = `${mark.size * height}px sans-serif`;
       context.textBaseline = 'top';
       context.fillText(mark.text, mark.point.x * width, mark.point.y * height);
+    } else if (mark.kind === 'image') {
+      const r = mark.rectangle;
+      context.drawImage(
+        mark.image,
+        r.x * width,
+        r.y * height,
+        r.width * width,
+        r.height * height,
+      );
+    } else if (mark.kind === 'rectangle' || mark.kind === 'ellipse') {
+      const r = mark.rectangle;
+      context.lineWidth = Math.max(1, mark.size * height);
+      context.beginPath();
+      if (mark.kind === 'rectangle')
+        context.rect(
+          r.x * width,
+          r.y * height,
+          r.width * width,
+          r.height * height,
+        );
+      else
+        context.ellipse(
+          (r.x + r.width / 2) * width,
+          (r.y + r.height / 2) * height,
+          (r.width * width) / 2,
+          (r.height * height) / 2,
+          0,
+          0,
+          Math.PI * 2,
+        );
+      if (mark.filled) context.fill();
+      context.stroke();
     } else {
       context.globalAlpha = mark.kind === 'highlight' ? 0.3 : 1;
       context.lineWidth = Math.max(1, mark.size * height);
@@ -137,7 +169,16 @@ export function renderImage(
   context.save();
   context.translate(canvas.width / 2, canvas.height / 2);
   context.rotate((edits.rotation * Math.PI) / 180);
-  context.filter = `brightness(${edits.brightness}%) contrast(${edits.contrast}%) saturate(${edits.saturation}%)`;
+  context.scale(edits.flipX ? -1 : 1, edits.flipY ? -1 : 1);
+  const filters = {
+    none: '',
+    grayscale: 'grayscale(1)',
+    sepia: 'sepia(1)',
+    vintage: 'sepia(0.4) saturate(0.8)',
+  };
+  if (edits.filter && !Object.hasOwn(filters, edits.filter))
+    throw new Error('Choose a supported photo filter.');
+  context.filter = `brightness(${edits.brightness}%) contrast(${edits.contrast}%) saturate(${edits.saturation}%) ${filters[edits.filter ?? 'none']}`;
   context.drawImage(
     image,
     crop.x * image.width,

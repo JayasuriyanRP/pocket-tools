@@ -1,21 +1,28 @@
 import { useState } from 'react';
+import type { EditorHistoryState } from '../types/editor.ts';
 
 export function useEditorHistory<T>(initial: T) {
-  const [history, setHistory] = useState({
+  const [history, setHistory] = useState<EditorHistoryState<T>>({
     current: initial,
-    past: [] as T[],
-    future: [] as T[],
+    past: [],
+    future: [],
   });
+  function advance(previous: EditorHistoryState<T>, current: T) {
+    return {
+      current,
+      past: [...previous.past.slice(-29), previous.current],
+      future: [],
+    };
+  }
   return {
     value: history.current,
     canUndo: history.past.length > 0,
     canRedo: history.future.length > 0,
     change(value: T) {
-      setHistory((previous) => ({
-        current: value,
-        past: [...previous.past.slice(-29), previous.current],
-        future: [],
-      }));
+      setHistory((previous) => advance(previous, value));
+    },
+    update(updater: (current: T) => T) {
+      setHistory((previous) => advance(previous, updater(previous.current)));
     },
     reset(value: T) {
       setHistory({ current: value, past: [], future: [] });

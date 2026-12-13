@@ -215,37 +215,7 @@ export function ExtendedOptions({
           </label>
         </>
       )}
-      {(id === 'video-trim' || id === 'audio-trim') && (
-        <>
-          <div className="options">
-            <label>
-              Start (seconds)
-              <input
-                type="number"
-                min="0"
-                step="0.01"
-                value={options.start}
-                onChange={(event) => set('start', event.target.value)}
-              />
-            </label>
-            <label>
-              End (seconds)
-              <input
-                type="number"
-                min="0"
-                step="0.01"
-                value={options.end}
-                onChange={(event) => set('end', event.target.value)}
-              />
-            </label>
-          </div>
-          <p className="hint">
-            End must be after start and within the file duration. Trimming
-            re-encodes your media for accurate cuts.
-          </p>
-        </>
-      )}
-      {id === 'video-convert' && (
+      {(id === 'video-convert' || id === 'video-trim') && (
         <label>
           Video format
           <select

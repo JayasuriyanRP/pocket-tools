@@ -1,77 +1,80 @@
-import { useEffect, useRef, useState } from 'react';
-import { exportCanvas, renderImage, selectionRectangle } from '../editor.ts';
-import type { ImageEdits, Point } from '../types/editor.ts';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ImageEditor as PhotoEditor,
+  aspectOption,
+} from '@ascentsparksoftware/react-image-editor';
+import type { AspBackgroundRemovalLoader } from '@ascentsparksoftware/react-image-editor';
+import '@ascentsparksoftware/react-image-editor/styles.css';
+import { defaultOptions } from '../processing.ts';
 import type { Options, OutputFile } from '../types/processing.ts';
-import { useEditorHistory } from './editor-history.ts';
-import { MarkControls, MarkSurface } from './mark-editor.tsx';
-import type { MarkSettings } from './mark-editor.tsx';
+import { useEditorTheme } from './editor-theme.ts';
 
-function ImageWorkspace({
-  file,
-  id,
+const fonts = [
+  { label: 'System sans-serif', value: 'sans-serif' },
+  { label: 'Coding / monospace', value: 'monospace' },
+  { label: 'Serif', value: 'serif' },
+];
+
+export default function ImageEditor({
+  files,
   options,
   result,
   changed,
+  open,
 }: {
-  file: File;
-  id: string;
+  files: File[];
   options: Options;
   result: (files: OutputFile[]) => void;
   changed: () => void;
+  open: () => void;
 }) {
-  const history = useEditorHistory<ImageEdits>({
-    crop: { x: 0, y: 0, width: 1, height: 1 },
-    width: 1200,
-    rotation: id === 'image-rotate' ? 90 : 0,
-    brightness: 100,
-    contrast: 100,
-    saturation: 100,
-    marks: [],
-  });
-  const { value: edits, change } = history;
-  const [image, setImage] = useState<ImageBitmap | null>(null);
-  const [original, setOriginal] = useState('');
+  const theme = useEditorTheme();
+  const [index, setIndex] = useState(0);
+  const [ready, setReady] = useState(false);
+  const [size, setSize] = useState({ width: 1, height: 1 });
+  const originalAspect = useMemo(
+    () => aspectOption(size.width, size.height, 'Original size'),
+    [size],
+  );
   const [error, setError] = useState('');
-  const [saving, setSaving] = useState(false);
-  const [cropMode, setCropMode] = useState(id === 'image-crop');
-  const [settings, setSettings] = useState<MarkSettings>({
-    tool: id === 'image-watermark' ? 'text' : 'select',
-    color: getComputedStyle(document.documentElement)
-      .getPropertyValue('--accent')
-      .trim(),
-    size: 5,
-    text: '',
-  });
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const cropStart = useRef<Point | null>(null);
-  const [cropDraft, setCropDraft] = useState(edits.crop);
-  const ready = useRef(false);
+  const [status, setStatus] = useState('');
+  const [running, setRunning] = useState(false);
+  const cancel = useRef<(() => void) | null>(null);
+  const cancelled = useRef(false);
   const mounted = useRef(true);
-
+  const file = files[index];
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      cancelled.current = true;
+      cancel.current?.();
+    };
+  }, []);
   useEffect(() => {
     let disposed = false;
-    let bitmap: ImageBitmap | undefined;
-    let url = '';
-    mounted.current = true;
-    ready.current = false;
+    setReady(false);
+    setError('');
     void (async () => {
       try {
         if (file.size > 20 * 1024 ** 2)
-          throw new Error('Interactive images are limited to 20 MB each.');
-        bitmap = await createImageBitmap(file);
-        if (disposed) return bitmap.close();
-        if (
-          bitmap.width * bitmap.height > 32_000_000 ||
-          Math.max(bitmap.width, bitmap.height) > 8192
-        )
-          throw new Error(
-            'Interactive images are limited to 32 megapixels and 8192 pixels per side.',
-          );
-        url = URL.createObjectURL(file);
-        setOriginal(url);
-        setImage(bitmap);
+          throw new Error('Images are limited to 20 MB each.');
+        const bitmap = await createImageBitmap(file);
+        try {
+          if (
+            bitmap.width * bitmap.height > 32_000_000 ||
+            Math.max(bitmap.width, bitmap.height) > 8192
+          )
+            throw new Error(
+              'Images are limited to 32 megapixels and 8192 pixels per side.',
+            );
+          if (!disposed)
+            setSize({ width: bitmap.width, height: bitmap.height });
+        } finally {
+          bitmap.close();
+        }
+        if (!disposed) setReady(true);
       } catch (failure) {
-        bitmap?.close();
         if (!disposed)
           setError(
             failure instanceof Error
@@ -82,304 +85,158 @@ function ImageWorkspace({
     })();
     return () => {
       disposed = true;
-      mounted.current = false;
-      bitmap?.close();
-      if (url) URL.revokeObjectURL(url);
     };
   }, [file]);
-
-  useEffect(() => {
-    if (image && !ready.current) {
-      ready.current = true;
-      history.reset({
-        ...edits,
-        width: id === 'image-resizer' ? 1200 : image.width,
-      });
-    }
-  }, [image, id, history, edits]);
-
-  useEffect(changed, [edits, changed]);
-
-  useEffect(() => {
-    if (!image || !canvas.current) return;
-    try {
-      const preview = renderImage(image, edits, options.format, 1000);
-      canvas.current.width = preview.width;
-      canvas.current.height = preview.height;
-      const context = canvas.current.getContext('2d');
-      if (!context) throw new Error('Canvas preview is unavailable.');
-      context.drawImage(preview, 0, 0);
+  const backgroundRemovalLoader: AspBackgroundRemovalLoader = async () => ({
+    removeBackground: async (source) => {
+      cancelled.current = false;
+      setRunning(true);
       setError('');
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Preview failed.');
-    }
-  }, [image, edits, options.format]);
-
-  function cropPoint(event: React.PointerEvent<HTMLDivElement>) {
-    const rect = event.currentTarget.getBoundingClientRect();
-    return {
-      x: Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)),
-      y: Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height)),
-    };
-  }
-
-  async function save() {
-    setSaving(true);
-    setError('');
-    try {
-      if (!image) throw new Error('Wait for the image to load.');
-      const output = renderImage(image, edits, options.format);
-      const blob = await exportCanvas(output, options.format, options.quality);
-      if (mounted.current)
-        result([
-          {
-            name: `${file.name.replace(/\.[^.]+$/, '')}-edited.${options.format.split('/')[1].replace('jpeg', 'jpg')}`,
-            blob,
-            originalSize: file.size,
+      try {
+        if (
+          typeof source === 'string' &&
+          !source.startsWith('blob:') &&
+          !source.startsWith('data:image/')
+        )
+          throw new Error('Background removal requires a local image.');
+        const blob =
+          typeof source === 'string'
+            ? await (await fetch(source)).blob()
+            : source;
+        const { removeBackground } = await import('../background.ts');
+        if (cancelled.current) throw new Error('Background removal cancelled.');
+        const output = await removeBackground(
+          new File([blob], 'edited-image.png', { type: blob.type }),
+          defaultOptions,
+          (message) => {
+            if (mounted.current) setStatus(message);
           },
-        ]);
-    } catch (failure) {
-      if (mounted.current)
-        setError(
-          failure instanceof Error ? failure.message : 'Image export failed.',
+          (stop) => {
+            cancel.current = stop;
+            if (stop && cancelled.current) stop();
+          },
         );
-    } finally {
-      if (mounted.current) setSaving(false);
-    }
+        if (cancelled.current || !mounted.current)
+          throw new Error('Background removal cancelled.');
+        return output[0].blob;
+      } finally {
+        cancel.current = null;
+        if (mounted.current) {
+          setRunning(false);
+          setStatus('');
+        }
+      }
+    },
+  });
+  function saved(blob: Blob) {
+    if (!mounted.current) return;
+    const extension =
+      blob.type === 'image/jpeg' ? 'jpg' : blob.type.split('/')[1];
+    result([
+      {
+        name: `${file.name.replace(/\.[^.]+$/, '')}-edited.${extension}`,
+        blob,
+        originalSize: file.size,
+      },
+    ]);
   }
-
   return (
     <section
       className="interactive-editor"
       aria-label="Interactive image editor"
     >
-      <p className="hint">
-        Edits apply to this image only. Export each edited image before
-        switching files. Overlays are positioned on the final image.
-      </p>
-      <fieldset disabled={saving || !image} className="tool-fields">
-        <div className="editor-toolbar">
-          <button
-            className="secondary-button"
-            onClick={() => {
-              setCropMode(!cropMode);
-              setCropDraft(edits.crop);
-            }}
-            aria-pressed={cropMode}
-          >
-            Drag to crop
-          </button>
-          <button
-            className="secondary-button"
-            onClick={() =>
-              change({ ...edits, rotation: (edits.rotation + 90) % 360 })
-            }
-          >
-            Rotate 90°
-          </button>
-          <button
-            className="secondary-button"
-            disabled={!history.canUndo}
-            onClick={history.undo}
-          >
-            Undo
-          </button>
-          <button
-            className="secondary-button"
-            disabled={!history.canRedo}
-            onClick={history.redo}
-          >
-            Redo
-          </button>
-          <button
-            className="secondary-button"
-            disabled={!edits.marks.length}
-            onClick={() => change({ ...edits, marks: [] })}
-          >
-            Clear annotations
-          </button>
-        </div>
-        <div className="editor-controls">
+      <div className="editor-toolbar">
+        <button className="secondary-button" disabled={running} onClick={open}>
+          Replace source files
+        </button>
+        {files.length > 1 && (
           <label>
-            Image width (pixels)
-            <input
-              type="number"
-              min="1"
-              max="8192"
-              value={edits.width}
-              onChange={(event) =>
-                change({ ...edits, width: Number(event.target.value) })
-              }
-            />
-          </label>
-          {(['brightness', 'contrast', 'saturation'] as const).map((name) => (
-            <label key={name}>
-              {name[0].toUpperCase() + name.slice(1)} · {edits[name]}%
-              <input
-                type="range"
-                min="0"
-                max="200"
-                step="5"
-                value={edits[name]}
-                onChange={(event) =>
-                  change({ ...edits, [name]: Number(event.target.value) })
-                }
-              />
-            </label>
-          ))}
-        </div>
-        {cropMode && original && (
-          <>
-            <p className="hint">
-              Drag across the original to choose a crop, or use the percentage
-              fields. The preview below shows the result.
-            </p>
-            <div
-              className="editor-crop editor-stage"
-              role="group"
-              aria-label="Drag crop selection"
-              onPointerDown={(event) => {
-                if (event.button !== 0) return;
-                event.currentTarget.setPointerCapture(event.pointerId);
-                cropStart.current = cropPoint(event);
-              }}
-              onPointerMove={(event) => {
-                if (cropStart.current)
-                  setCropDraft(
-                    selectionRectangle(cropStart.current, cropPoint(event)),
-                  );
-              }}
-              onPointerUp={(event) => {
-                if (!cropStart.current) return;
-                const crop = selectionRectangle(
-                  cropStart.current,
-                  cropPoint(event),
-                );
-                cropStart.current = null;
-                if (crop.width < 0.01 || crop.height < 0.01) {
-                  setError('Drag a crop at least 1% wide and high.');
+            Image to edit
+            <select
+              value={index}
+              disabled={running}
+              onChange={(event) => {
+                if (
+                  !window.confirm(
+                    'Switch images? Export the current image first; unsaved edits will be discarded.',
+                  )
+                )
                   return;
-                }
-                setCropDraft(crop);
-                change({ ...edits, crop });
-              }}
-              onPointerCancel={() => {
-                cropStart.current = null;
-                setCropDraft(edits.crop);
+                changed();
+                setIndex(Number(event.target.value));
               }}
             >
-              <img
-                src={original}
-                alt="Original image for crop selection"
-                draggable={false}
-              />
-              <div
-                className="editor-crop-box"
-                style={{
-                  left: `${cropDraft.x * 100}%`,
-                  top: `${cropDraft.y * 100}%`,
-                  width: `${cropDraft.width * 100}%`,
-                  height: `${cropDraft.height * 100}%`,
-                }}
-              />
-            </div>
-            <div className="editor-controls">
-              {(['x', 'y', 'width', 'height'] as const).map((key) => (
-                <label key={key}>
-                  Crop {key} (%)
-                  <input
-                    type="number"
-                    min="0"
-                    max="100"
-                    step="0.1"
-                    value={Math.round(edits.crop[key] * 1000) / 10}
-                    onChange={(event) => {
-                      const crop = {
-                        ...edits.crop,
-                        [key]: Number(event.target.value) / 100,
-                      };
-                      setCropDraft(crop);
-                      change({ ...edits, crop });
-                    }}
-                  />
-                </label>
+              {files.map((entry, i) => (
+                <option key={i} value={i}>
+                  {i + 1}. {entry.name}
+                </option>
               ))}
-              <button
-                className="secondary-button"
-                onClick={() => {
-                  const crop = { x: 0, y: 0, width: 1, height: 1 };
-                  setCropDraft(crop);
-                  change({ ...edits, crop });
-                }}
-              >
-                Reset crop
-              </button>
-            </div>
-          </>
+            </select>
+          </label>
         )}
-        <MarkControls settings={settings} change={setSettings} />
-        <p className="hint">
-          Choose a tool, then click or draw on the preview. Text can also be
-          placed at the top left by focusing the preview and pressing Enter.
-        </p>
-        <MarkSurface
-          label="Image editing canvas"
-          marks={edits.marks}
-          settings={settings}
-          report={setError}
-          add={(mark) => change({ ...edits, marks: [...edits.marks, mark] })}
+      </div>
+      <p className="hint">
+        Use the editor's tools, contextual options, layers and history. Export
+        prepares a download below. Image format and quality are selected in its
+        Export menu. Original size is the default crop/export frame; choose Free
+        before changing the canvas dimensions.
+      </p>
+      {ready && (
+        <div
+          className="sdk-image-editor"
+          onPointerDownCapture={changed}
+          onInputCapture={changed}
+          onKeyDownCapture={changed}
         >
-          <canvas ref={canvas} aria-label="Live edited image preview" />
-        </MarkSurface>
-        <button className="primary-button" onClick={save}>
-          {saving ? 'Exporting...' : 'Export edited image'}
+          <PhotoEditor
+            key={index}
+            src={file}
+            mode="full"
+            cropFrame="fixed"
+            initialAspect={originalAspect}
+            aspectRatios={[originalAspect]}
+            fitMode="contain"
+            exportTarget={size}
+            width="100%"
+            height="72dvh"
+            baseColor={theme.background}
+            accentColor={theme.accent}
+            themeMode={theme.mode}
+            fonts={fonts}
+            exportFormats={['png', 'jpeg', 'webp']}
+            exportQuality={Math.round(options.quality * 100)}
+            showDownload={false}
+            commitLabel="Prepare download"
+            backgroundRemovalLoader={backgroundRemovalLoader}
+            onSaved={saved}
+            onError={(failure) => {
+              if (mounted.current) setError(failure.message);
+            }}
+          />
+        </div>
+      )}
+      {!ready && !error && <p role="status">Opening image...</p>}
+      <p className="warning">
+        AI background removal runs locally and downloads ~44 MB plus its runtime
+        on first use. Resize to at most 4096 pixels per side before using it.
+      </p>
+      {running && (
+        <button
+          className="secondary-button"
+          onClick={() => {
+            cancelled.current = true;
+            cancel.current?.();
+          }}
+        >
+          Cancel background removal
         </button>
-      </fieldset>
-      {!image && !error && <p role="status">Opening image...</p>}
+      )}
+      {status && <p role="status">{status}</p>}
       {error && (
         <p className="error" role="alert">
           {error}
         </p>
       )}
     </section>
-  );
-}
-
-export default function ImageEditor(props: {
-  files: File[];
-  id: string;
-  options: Options;
-  result: (files: OutputFile[]) => void;
-  changed: () => void;
-}) {
-  const [index, setIndex] = useState(0);
-  return (
-    <>
-      {props.files.length > 1 && (
-        <label>
-          Image to edit
-          <select
-            value={index}
-            onChange={(event) => {
-              if (
-                !window.confirm(
-                  'Switch images? Export the current image first; its edits will be discarded.',
-                )
-              )
-                return;
-              setIndex(Number(event.target.value));
-              props.changed();
-            }}
-          >
-            {props.files.map((file, i) => (
-              <option key={i} value={i}>
-                {i + 1}. {file.name}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-      <ImageWorkspace key={index} {...props} file={props.files[index]} />
-    </>
   );
 }

@@ -20,7 +20,7 @@ export function mediaCommand(
     ? id === 'video-audio'
       ? 'mp3'
       : options.audioFormat
-    : id === 'video-convert'
+    : id === 'video-convert' || id === 'video-trim'
       ? options.videoFormat
       : 'mp4';
   const mime = {
@@ -39,7 +39,8 @@ export function mediaCommand(
     trimDuration = trim.duration;
   }
   args.push('-i', input);
-  if (trimDuration !== undefined) args.push('-t', String(trimDuration));
+  if (trimDuration !== undefined)
+    args.push('-t', String(trimDuration), '-af', 'asetpts=PTS-STARTPTS');
   if (audio) {
     const codec =
       extension === 'wav'
@@ -49,6 +50,7 @@ export function mediaCommand(
           : ['-c:a', 'libmp3lame', '-b:a', '128k'];
     args.push('-vn', ...codec);
   } else if (extension === 'webm') {
+    if (trimDuration !== undefined) args.push('-vf', 'setpts=PTS-STARTPTS');
     args.push(
       '-c:v',
       'libvpx',
@@ -68,9 +70,10 @@ export function mediaCommand(
   } else {
     args.push(
       '-vf',
-      id === 'video-compressor'
-        ? `scale=w='min(${options.videoWidth},iw)':h=-2`
-        : 'scale=trunc(iw/2)*2:trunc(ih/2)*2',
+      (trimDuration !== undefined ? 'setpts=PTS-STARTPTS,' : '') +
+        (id === 'video-compressor'
+          ? `scale=w='min(${options.videoWidth},iw)':h=-2`
+          : 'scale=trunc(iw/2)*2:trunc(ih/2)*2'),
       '-c:v',
       'libx264',
       '-preset',

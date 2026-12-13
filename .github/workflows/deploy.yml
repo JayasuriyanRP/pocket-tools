@@ -27,6 +27,11 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      - name: Cache self-hosted OpenReel build
+        uses: actions/cache@v4
+        with:
+          path: public/openreel
+          key: openreel-${{ runner.os }}-${{ hashFiles('scripts/build-openreel.mjs', 'scripts/openreel*.patch') }}
       - run: npm run build
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

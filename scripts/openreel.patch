@@ -1,0 +1,23 @@
+diff --git a/packages/core/src/audio/enhance/dfn3-model.ts b/packages/core/src/audio/enhance/dfn3-model.ts
+--- a/packages/core/src/audio/enhance/dfn3-model.ts
++++ b/packages/core/src/audio/enhance/dfn3-model.ts
+@@ -51,7 +51,6 @@
+ export async function createDfn3Inference(source: Dfn3ModelSource): Promise<Dfn3Inference> {
+   const runtime = (source.runtime ??
+     // The one runtime the app ships (the JSEP build every ONNX feature shares); its CPU "wasm" provider runs these graphs.
+-    // @ts-expect-error onnxruntime-web ships types but omits them from its package exports map.
+     (await import("onnxruntime-web"))) as RuntimeLike;
+   runtime.env.wasm.numThreads = source.numThreads ?? 1;
+   if (source.wasmPaths) runtime.env.wasm.wasmPaths = source.wasmPaths;
+diff --git a/packages/core/src/multicam/silero-vad.ts b/packages/core/src/multicam/silero-vad.ts
+--- a/packages/core/src/multicam/silero-vad.ts
++++ b/packages/core/src/multicam/silero-vad.ts
+@@ -56,8 +56,6 @@
+ ): Promise<{ runtime: VadRuntimeLike; session: VadSessionLike }> {
+   if (!defaultSessionPromise) {
+     defaultSessionPromise = (async () => {
+-      // @ts-expect-error onnxruntime-web 1.21 ships types but omits them from its
+-      // package exports map; Vite still resolves and bundles the ESM entry.
+       const runtime = (await import("onnxruntime-web")) as unknown as VadRuntimeLike;
+       if (runtime.env) {
+         if (sileroWasmPaths) runtime.env.wasm.wasmPaths = sileroWasmPaths;

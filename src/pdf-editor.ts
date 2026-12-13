@@ -36,6 +36,7 @@ export async function exportEditedPDF(
       const angle = (page.getRotation().angle + entry.rotation) % 360;
       const { x, y, width, height } = page.getCropBox();
       const displayedHeight = angle % 180 ? width : height;
+      const displayedWidth = angle % 180 ? height : width;
       function point(position: Point) {
         switch (angle) {
           case 90:
@@ -84,6 +85,39 @@ export async function exportEditedPDF(
             size: mark.size * displayedHeight,
             color,
             rotate: degrees(angle),
+          });
+        } else if (mark.kind === 'image') {
+          const r = mark.rectangle;
+          const image = await document.embedPng(mark.dataURL);
+          page.drawImage(image, {
+            ...point({ x: r.x, y: r.y + r.height }),
+            width: r.width * displayedWidth,
+            height: r.height * displayedHeight,
+            rotate: degrees(angle),
+          });
+        } else if (mark.kind === 'rectangle' || mark.kind === 'ellipse') {
+          const r = mark.rectangle;
+          const pathPoint = (position: Point) => {
+            const p = point(position);
+            return `${p.x} ${-p.y}`;
+          };
+          let path: string;
+          if (mark.kind === 'rectangle') {
+            path = `M ${pathPoint(r)} L ${pathPoint({ x: r.x + r.width, y: r.y })} L ${pathPoint({ x: r.x + r.width, y: r.y + r.height })} L ${pathPoint({ x: r.x, y: r.y + r.height })} Z`;
+          } else {
+            const cx = r.x + r.width / 2,
+              cy = r.y + r.height / 2,
+              rx = r.width / 2,
+              ry = r.height / 2,
+              k = 0.5522847498;
+            path = `M ${pathPoint({ x: cx + rx, y: cy })} C ${pathPoint({ x: cx + rx, y: cy + k * ry })} ${pathPoint({ x: cx + k * rx, y: cy + ry })} ${pathPoint({ x: cx, y: cy + ry })} C ${pathPoint({ x: cx - k * rx, y: cy + ry })} ${pathPoint({ x: cx - rx, y: cy + k * ry })} ${pathPoint({ x: cx - rx, y: cy })} C ${pathPoint({ x: cx - rx, y: cy - k * ry })} ${pathPoint({ x: cx - k * rx, y: cy - ry })} ${pathPoint({ x: cx, y: cy - ry })} C ${pathPoint({ x: cx + k * rx, y: cy - ry })} ${pathPoint({ x: cx + rx, y: cy - k * ry })} ${pathPoint({ x: cx + rx, y: cy })} Z`;
+          }
+          page.drawSvgPath(path, {
+            x: 0,
+            y: 0,
+            borderColor: color,
+            borderWidth: mark.size * displayedHeight,
+            color: mark.filled ? color : undefined,
           });
         } else {
           if (!mark.points.length) continue;

@@ -19,7 +19,7 @@ async function pdfFixture() {
 }
 function process(id, files, options = {}) {
   return processFiles(
-    tools.find((tool) => tool.id === id),
+    { ...tools.find((tool) => tool.id === 'pdf-editor'), id },
     files,
     { ...defaultOptions, ...options },
     () => {},
@@ -275,6 +275,27 @@ test('media commands select requested codecs and accurately express trim interva
     '1.5',
   ]);
   assert.equal(trimmed.mime, 'video/mp4');
+  assert.equal(
+    trimmed.args[trimmed.args.indexOf('-vf') + 1],
+    'setpts=PTS-STARTPTS,scale=trunc(iw/2)*2:trunc(ih/2)*2',
+  );
+  assert.equal(
+    trimmed.args[trimmed.args.indexOf('-af') + 1],
+    'asetpts=PTS-STARTPTS',
+  );
+  const trimmedWebm = mediaCommand(
+    'video-trim',
+    'input.mp4',
+    { ...options, videoFormat: 'webm' },
+    2,
+  );
+  assert.equal(trimmedWebm.mime, 'video/webm');
+  assert.ok(trimmedWebm.args.includes('libvpx'));
+  assert.ok(trimmedWebm.args.includes('libopus'));
+  assert.equal(
+    trimmedWebm.args[trimmedWebm.args.indexOf('-vf') + 1],
+    'setpts=PTS-STARTPTS',
+  );
   const webm = mediaCommand('video-convert', 'input.mp4', {
     ...options,
     videoFormat: 'webm',

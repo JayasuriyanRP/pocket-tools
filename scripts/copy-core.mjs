@@ -37,3 +37,33 @@ await copyFile(
   'node_modules/pdfjs-dist/LICENSE',
   'public/licenses/pdfjs-LICENSE.txt',
 );
+
+await mkdir('public/embedpdf', { recursive: true });
+for (const file of [
+  'embedpdf.wasm',
+  'embedpdf-worker.js',
+  'encoder-worker.js',
+]) {
+  await copyFile(
+    `node_modules/@embedpdf/viewer/dist/${file}`,
+    `public/embedpdf/${file}`,
+  );
+}
+await cp(
+  'node_modules/@embedpdf/viewer/dist/chunks',
+  'public/embedpdf/chunks',
+  {
+    recursive: true,
+    filter: (source) => !source.endsWith('.map'),
+  },
+);
+for (const [directory, name] of [
+  ['@ascentsparksoftware/react-image-editor', 'image-editor'],
+  ['@embedpdf/viewer', 'embedpdf'],
+  ['qr-code-styling', 'qr-code-styling'],
+]) {
+  await copyFile(
+    `node_modules/${directory}/LICENSE`,
+    `public/licenses/${name}-LICENSE.txt`,
+  );
+}

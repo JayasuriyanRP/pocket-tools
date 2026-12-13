@@ -99,3 +99,39 @@ test('old backup imports preserve other current data and reject unknown formats'
   assert.deepEqual(result.data.planner, planner);
   assert.throws(() => parseBackup('{"version":2}', complete));
 });
+test('old image and PDF favorites migrate and collapse without changing unrelated favorites', () => {
+  const favorites = [
+    'image-compressor',
+    'image-background',
+    'image-editor',
+    'qr-code',
+    'pdf-split',
+    'images-pdf',
+    'unknown-tool',
+    'constructor',
+    '__proto__',
+  ];
+  const expected = [
+    'image-editor',
+    'qr-code',
+    'pdf-editor',
+    'unknown-tool',
+    'constructor',
+    '__proto__',
+  ];
+  assert.deepEqual(
+    parseAppData(JSON.stringify({ ...complete, favorites })).favorites,
+    expected,
+  );
+  const original = JSON.stringify(favorites);
+  const values = new Map([['pocket-favorites', original]]);
+  const migrated = loadAppData({ getItem: (key) => values.get(key) ?? null });
+  assert.equal(migrated.blocked, false);
+  assert.deepEqual(migrated.data.favorites, expected);
+  assert.equal(values.get('pocket-favorites'), original);
+  assert.throws(() =>
+    parseAppData(
+      JSON.stringify({ ...complete, favorites: ['pdf-split', 'pdf-split'] }),
+    ),
+  );
+});

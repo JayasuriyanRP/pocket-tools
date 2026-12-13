@@ -4,5 +4,8 @@ package-lock.json
 public/ffmpeg/
 public/onnx/
 public/pdfjs/
+public/embedpdf/
+public/openreel/
+.cache/openreel/
 public/icons/
 public/licenses/

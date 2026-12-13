@@ -7,6 +7,13 @@ export interface Rectangle extends Point {
   width: number;
   height: number;
 }
+interface ShapeMark {
+  id: string;
+  rectangle: Rectangle;
+  filled: boolean;
+  color: string;
+  size: number;
+}
 
 export type Mark =
   | {
@@ -23,9 +30,27 @@ export type Mark =
       points: Point[];
       color: string;
       size: number;
+    }
+  | (ShapeMark & { kind: 'rectangle' })
+  | (ShapeMark & { kind: 'ellipse' })
+  | {
+      id: string;
+      kind: 'image';
+      rectangle: Rectangle;
+      dataURL: string;
+      image: HTMLImageElement;
+      color: string;
+      size: number;
     };
 
-export type MarkTool = 'select' | 'text' | 'draw' | 'highlight' | 'signature';
+export type MarkTool =
+  | 'select'
+  | 'text'
+  | 'draw'
+  | 'highlight'
+  | 'signature'
+  | 'rectangle'
+  | 'ellipse';
 
 export interface ImageEdits {
   crop: Rectangle;
@@ -34,6 +59,9 @@ export interface ImageEdits {
   brightness: number;
   contrast: number;
   saturation: number;
+  flipX?: boolean;
+  flipY?: boolean;
+  filter?: 'none' | 'grayscale' | 'sepia' | 'vintage';
   marks: Mark[];
 }
 
@@ -43,4 +71,9 @@ export interface EditorPage {
   rotation: number;
   selected: boolean;
   marks: Mark[];
+}
+export interface EditorHistoryState<T> {
+  current: T;
+  past: T[];
+  future: T[];
 }

@@ -21,9 +21,12 @@ import { download, formatBytes, transformText } from '../utils.ts';
 import { icons } from './tool-icons.ts';
 import { ExtendedOptions, TextOperation } from '../tool-options.tsx';
 import '../editor.css';
+import VideoEditorDialog from './video-editor-dialog.tsx';
 
 const ImageEditor = lazy(() => import('./image-editor.tsx'));
 const PDFEditor = lazy(() => import('./pdf-editor.tsx'));
+const QREditor = lazy(() => import('./qr-editor.tsx'));
+const MediaTrimmer = lazy(() => import('./media-trimmer.tsx'));
 
 function ImagePreview({ blob, name }: { blob: Blob; name: string }) {
   const [url, setUrl] = useState('');
@@ -36,6 +39,20 @@ function ImagePreview({ blob, name }: { blob: Blob; name: string }) {
 }
 
 export function ToolDialog({ tool, close }: { tool: Tool; close: () => void }) {
+  return tool.id === 'video-trim' ? (
+    <VideoEditorDialog tool={tool} close={close} />
+  ) : (
+    <ProcessingToolDialog tool={tool} close={close} />
+  );
+}
+
+function ProcessingToolDialog({
+  tool,
+  close,
+}: {
+  tool: Tool;
+  close: () => void;
+}) {
   const [files, setFiles] = useState<File[]>([]);
   const [options, setOptions] = useState<Options>(defaultOptions);
   const [text, setText] = useState('');
@@ -50,10 +67,24 @@ export function ToolDialog({ tool, close }: { tool: Tool; close: () => void }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
-  const [editing, setEditing] = useState(false);
+  const isQR = tool.id === 'qr-code';
+  const [editing, setEditing] = useState(
+    tool.id === 'image-editor' || tool.id === 'pdf-editor' || isQR,
+  );
   const [selectionVersion, setSelectionVersion] = useState(0);
   const clearResult = useCallback(() => setResult(null), []);
   const dialog = useRef<HTMLDialogElement>(null);
+  const sourceInput = useRef<HTMLInputElement>(null);
+  const openSource = useCallback(() => {
+    const input = sourceInput.current;
+    if (!input) {
+      setError('Source file picker is unavailable.');
+      return;
+    }
+    const details = input.closest('details');
+    if (details) details.open = true;
+    input.click();
+  }, []);
   const cancel = useRef<(() => void) | null>(null);
   const cancelled = useRef(false);
   const isImage = tool.id.startsWith('image-');
@@ -97,6 +128,8 @@ export function ToolDialog({ tool, close }: { tool: Tool; close: () => void }) {
       );
       return;
     }
+    if (isMedia && tool.id.endsWith('-trim'))
+      setOptions((current) => ({ ...current, start: '0', end: '' }));
     setFiles(selected);
     setSelectionVersion((version) => version + 1);
   }
@@ -201,404 +234,452 @@ export function ToolDialog({ tool, close }: { tool: Tool; close: () => void }) {
           <X />
         </button>
       </div>
-      <div className="private-note">
-        <ShieldCheck size={16} /> Your files stay on your device. Always.
-      </div>
-      {hasEditor && (
-        <div className="editor-toolbar">
-          <button
-            className="secondary-button"
-            disabled={busy}
-            aria-pressed={editing}
-            onClick={() => {
-              if (
-                editing &&
-                !window.confirm(
-                  'Leave the editor? Unexported edits will be discarded.',
-                )
-              )
-                return;
-              setEditing(!editing);
-              setResult(null);
-            }}
-          >
-            {editing ? 'Use simple tool' : 'Open interactive editor'}
-          </button>
-          {editing && (
-            <span className="hint">
-              Editor changes stay in memory until exported.
-            </span>
-          )}
+      <div className="dialog-content">
+        <div className="private-note">
+          <ShieldCheck size={16} /> Your files stay on your device. Always.
         </div>
-      )}
-      <fieldset disabled={busy} className="tool-fields">
-        {tool.text ? (
-          <>
-            {(tool.id === 'base64' || tool.id === 'url-encoder') && (
-              <label>
-                Operation
-                <select
-                  value={mode}
-                  onChange={(event) => {
-                    setMode(event.target.value);
-                    setResult(null);
-                  }}
-                >
-                  <option value="encode">Encode</option>
-                  <option value="decode">Decode</option>
-                </select>
-              </label>
-            )}
-            <label>
-              Your text
-              <textarea
-                rows={7}
-                placeholder={
-                  tool.id === 'json-formatter'
-                    ? '{"hello": "world"}'
-                    : 'Paste or type your text here...'
-                }
-                value={text}
-                onChange={(event) => {
-                  setText(event.target.value);
-                  setResult(null);
-                }}
-              />
-            </label>
-            <TextOperation
-              id={tool.id}
-              mode={mode}
-              change={(value) => {
-                setMode(value);
-                setResult(null);
-              }}
-            />
-            <ExtendedOptions
-              id={tool.id}
-              options={options}
-              change={setOptions}
-            />
-          </>
-        ) : (
-          <>
-            <label
-              className="drop-zone"
-              onDragOver={(event) => event.preventDefault()}
-              onDrop={(event) => {
-                event.preventDefault();
-                if (!busy) choose(event.dataTransfer.files);
-              }}
-            >
-              <Upload size={28} />
-              <strong>Drop your {tool.multiple ? 'files' : 'file'} here</strong>
-              <span>
-                or click to browse ·{' '}
-                {isMedia || tool.id === 'file-compress'
-                  ? 'up to 200 MB'
-                  : 'processed locally'}
-              </span>
-              <input
-                aria-label="Choose files"
-                type="file"
-                accept={tool.accept === '*' ? undefined : tool.accept}
-                multiple={tool.multiple}
-                onChange={(event) => {
-                  choose(event.target.files);
-                  event.currentTarget.value = '';
-                }}
-              />
-            </label>
-            {files.length > 0 && (
-              <ul className="file-list">
-                {files.map((file, i) => (
-                  <li key={`${file.name}-${i}`}>
-                    <span>
-                      {i + 1}. {file.name}
-                    </span>
-                    <small>{formatBytes(file.size)}</small>
-                    <button
-                      className="icon-button"
-                      aria-label={`Remove ${file.name}`}
-                      onClick={() => {
-                        setFiles(files.filter((_, index) => index !== i));
-                        setSelectionVersion((version) => version + 1);
-                        setResult(null);
-                      }}
-                    >
-                      <X size={15} />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {tool.multiple && (
-              <p className="hint">
-                Files are processed in the order listed. Select again to replace
-                the selection.
-              </p>
-            )}
-            {isImage && !isBackground && (
-              <div className="options">
-                <label>
-                  Output format
-                  <select
-                    value={options.format}
-                    onChange={(event) =>
-                      setOptions({ ...options, format: event.target.value })
-                    }
-                  >
-                    <option value="image/webp">WebP (recommended)</option>
-                    <option value="image/jpeg">JPG (white background)</option>
-                    <option value="image/png">PNG (lossless)</option>
-                  </select>
-                </label>
-                {!editing && tool.id === 'image-resizer' && (
-                  <label>
-                    Width (pixels)
-                    <input
-                      type="number"
-                      min="1"
-                      max="8192"
-                      value={options.width}
-                      onChange={(event) =>
-                        setOptions({ ...options, width: event.target.value })
-                      }
-                    />
-                    <small>Aspect ratio is preserved.</small>
-                  </label>
-                )}
-                {options.format !== 'image/png' && (
-                  <label>
-                    Quality · {Math.round(options.quality * 100)}%
-                    <input
-                      type="range"
-                      min="0.1"
-                      max="1"
-                      step="0.05"
-                      value={options.quality}
-                      onChange={(event) =>
-                        setOptions({
-                          ...options,
-                          quality: Number(event.target.value),
-                        })
-                      }
-                    />
-                  </label>
-                )}
-              </div>
-            )}
-            {!editing && tool.id === 'pdf-extract' && (
-              <label>
-                Pages to extract
-                <input
-                  value={options.pages}
-                  placeholder="1, 3-5"
-                  onChange={(event) =>
-                    setOptions({ ...options, pages: event.target.value })
-                  }
-                />
-                <small>
-                  Page numbers start at 1. Encrypted PDFs are not supported.
-                </small>
-              </label>
-            )}
-            {tool.id === 'pdf-merge' && (
-              <p className="hint">
-                Encrypted PDFs are not supported. Merging may invalidate digital
-                signatures.
-              </p>
-            )}
-            {!editing && (
-              <ExtendedOptions
-                id={tool.id}
-                options={options}
-                change={setOptions}
-              />
-            )}
-            {isMedia && (
-              <p className="warning">
-                The media engine downloads ~32 MB on first use. Processing can
-                take minutes and uses significant memory. Keep this tab open.
-                Desktop browsers are recommended.
-              </p>
-            )}
-            {tool.id === 'video-compressor' && (
-              <div className="options">
-                <label>
-                  Maximum width
-                  <select
-                    value={options.videoWidth}
-                    onChange={(event) =>
-                      setOptions({
-                        ...options,
-                        videoWidth: Number(event.target.value),
-                      })
-                    }
-                  >
-                    <option value="1920">1920 px</option>
-                    <option value="1280">1280 px</option>
-                    <option value="854">854 px</option>
-                  </select>
-                </label>
-                <label>
-                  Compression
-                  <select
-                    value={options.crf}
-                    onChange={(event) =>
-                      setOptions({
-                        ...options,
-                        crf: Number(event.target.value),
-                      })
-                    }
-                  >
-                    <option value="23">Gentle (better quality)</option>
-                    <option value="28">Balanced</option>
-                    <option value="34">Strong (smaller file)</option>
-                  </select>
-                </label>
-              </div>
-            )}
-          </>
-        )}
-      </fieldset>
-      {editing && files.length > 0 && (
-        <Suspense fallback={<p role="status">Loading local editor...</p>}>
-          {isImage ? (
-            <ImageEditor
-              key={selectionVersion}
-              files={files}
-              id={tool.id}
-              options={options}
-              result={setResult}
-              changed={clearResult}
-            />
-          ) : (
-            <PDFEditor
-              key={selectionVersion}
-              files={files}
-              id={tool.id}
-              result={setResult}
-              changed={clearResult}
-            />
-          )}
-        </Suspense>
-      )}
-      {error && (
-        <p role="alert" className="error">
-          {error}
-        </p>
-      )}
-      {!editing && (
-        <div className="run-row">
-          <button
-            className="primary-button"
-            onClick={run}
-            disabled={busy || (!tool.text && !files.length)}
-          >
-            {busy
-              ? 'Working...'
-              : isBackground
-                ? 'Remove background'
-                : tool.id === 'qr-code'
-                  ? 'Generate QR code'
-                  : tool.text
-                    ? 'Process text'
-                    : 'Process files'}
-            {!busy && <ArrowRight size={17} />}
-          </button>
-          {busy && (isMedia || isBackground) && (
+        {hasEditor && tool.id !== 'pdf-editor' && (
+          <div className="editor-toolbar">
             <button
               className="secondary-button"
+              disabled={busy}
+              aria-pressed={editing}
               onClick={() => {
-                cancelled.current = true;
-                cancel.current?.();
+                if (
+                  editing &&
+                  !window.confirm(
+                    'Leave the editor? Unexported edits will be discarded.',
+                  )
+                )
+                  return;
+                setEditing(!editing);
+                setResult(null);
               }}
             >
-              Cancel
+              {editing
+                ? 'Batch convert/compress originals'
+                : 'Open interactive editor'}
             </button>
-          )}
-        </div>
-      )}
-      <p className="status" role="status" aria-live="polite">
-        {status}
-      </p>
-      {result !== null && (
-        <div className="results">
-          <h3>
-            <Check size={18} /> Ready to go
-          </h3>
-          {typeof result === 'string' ? (
-            <>
-              <pre>{result}</pre>
+            {editing && (
+              <span className="hint">
+                Editor changes stay in memory until exported.
+              </span>
+            )}
+          </div>
+        )}
+        {!isQR && (
+          <details
+            className={editing ? 'editor-source' : 'simple-source'}
+            open={!editing || !files.length}
+          >
+            <summary>Source files and output settings</summary>
+            <fieldset disabled={busy} className="tool-fields">
+              {tool.text ? (
+                <>
+                  {(tool.id === 'base64' || tool.id === 'url-encoder') && (
+                    <label>
+                      Operation
+                      <select
+                        value={mode}
+                        onChange={(event) => {
+                          setMode(event.target.value);
+                          setResult(null);
+                        }}
+                      >
+                        <option value="encode">Encode</option>
+                        <option value="decode">Decode</option>
+                      </select>
+                    </label>
+                  )}
+                  <label>
+                    Your text
+                    <textarea
+                      rows={7}
+                      placeholder={
+                        tool.id === 'json-formatter'
+                          ? '{"hello": "world"}'
+                          : 'Paste or type your text here...'
+                      }
+                      value={text}
+                      onChange={(event) => {
+                        setText(event.target.value);
+                        setResult(null);
+                      }}
+                    />
+                  </label>
+                  <TextOperation
+                    id={tool.id}
+                    mode={mode}
+                    change={(value) => {
+                      setMode(value);
+                      setResult(null);
+                    }}
+                  />
+                  <ExtendedOptions
+                    id={tool.id}
+                    options={options}
+                    change={setOptions}
+                  />
+                </>
+              ) : (
+                <>
+                  <label
+                    className="drop-zone"
+                    onDragOver={(event) => event.preventDefault()}
+                    onDrop={(event) => {
+                      event.preventDefault();
+                      if (!busy) choose(event.dataTransfer.files);
+                    }}
+                  >
+                    <Upload size={28} />
+                    <strong>
+                      Drop your {tool.multiple ? 'files' : 'file'} here
+                    </strong>
+                    <span>
+                      or click to browse ·{' '}
+                      {isMedia || tool.id === 'file-compress'
+                        ? 'up to 200 MB'
+                        : 'processed locally'}
+                    </span>
+                    <input
+                      aria-label="Choose files"
+                      ref={sourceInput}
+                      type="file"
+                      accept={tool.accept === '*' ? undefined : tool.accept}
+                      multiple={tool.multiple}
+                      onChange={(event) => {
+                        choose(event.target.files);
+                        event.currentTarget.value = '';
+                      }}
+                    />
+                  </label>
+                  {files.length > 0 && (
+                    <ul className="file-list">
+                      {files.map((file, i) => (
+                        <li key={`${file.name}-${i}`}>
+                          <span>
+                            {i + 1}. {file.name}
+                          </span>
+                          <small>{formatBytes(file.size)}</small>
+                          <button
+                            className="icon-button"
+                            aria-label={`Remove ${file.name}`}
+                            onClick={() => {
+                              setFiles(files.filter((_, index) => index !== i));
+                              setSelectionVersion((version) => version + 1);
+                              setResult(null);
+                            }}
+                          >
+                            <X size={15} />
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {tool.multiple && (
+                    <p className="hint">
+                      Files are processed in the order listed.
+                      {tool.id === 'pdf-editor' &&
+                        ' PDF Editor accepts both PDFs and images.'}{' '}
+                      Select again to replace the selection.
+                    </p>
+                  )}
+                  {isImage && !isBackground && !editing && (
+                    <div className="options">
+                      <label>
+                        Output format
+                        <select
+                          value={options.format}
+                          onChange={(event) =>
+                            setOptions({
+                              ...options,
+                              format: event.target.value,
+                            })
+                          }
+                        >
+                          <option value="image/webp">WebP (recommended)</option>
+                          <option value="image/jpeg">
+                            JPG (white background)
+                          </option>
+                          <option value="image/png">PNG (lossless)</option>
+                        </select>
+                      </label>
+                      {!editing && tool.id === 'image-resizer' && (
+                        <label>
+                          Width (pixels)
+                          <input
+                            type="number"
+                            min="1"
+                            max="8192"
+                            value={options.width}
+                            onChange={(event) =>
+                              setOptions({
+                                ...options,
+                                width: event.target.value,
+                              })
+                            }
+                          />
+                          <small>Aspect ratio is preserved.</small>
+                        </label>
+                      )}
+                      {options.format !== 'image/png' && (
+                        <label>
+                          Quality · {Math.round(options.quality * 100)}%
+                          <input
+                            type="range"
+                            min="0.1"
+                            max="1"
+                            step="0.05"
+                            value={options.quality}
+                            onChange={(event) =>
+                              setOptions({
+                                ...options,
+                                quality: Number(event.target.value),
+                              })
+                            }
+                          />
+                        </label>
+                      )}
+                    </div>
+                  )}
+                  {!editing && tool.id === 'pdf-extract' && (
+                    <label>
+                      Pages to extract
+                      <input
+                        value={options.pages}
+                        placeholder="1, 3-5"
+                        onChange={(event) =>
+                          setOptions({ ...options, pages: event.target.value })
+                        }
+                      />
+                      <small>
+                        Page numbers start at 1. Encrypted PDFs are not
+                        supported.
+                      </small>
+                    </label>
+                  )}
+                  {tool.id === 'pdf-merge' && (
+                    <p className="hint">
+                      Encrypted PDFs are not supported. Merging may invalidate
+                      digital signatures.
+                    </p>
+                  )}
+                  {!editing && (
+                    <>
+                      {tool.id.endsWith('-trim') && isMedia && files[0] && (
+                        <Suspense
+                          fallback={
+                            <p role="status">Loading media preview...</p>
+                          }
+                        >
+                          <MediaTrimmer
+                            key={selectionVersion}
+                            file={files[0]}
+                            options={options}
+                            change={setOptions}
+                            disabled={busy}
+                          />
+                        </Suspense>
+                      )}
+                      <ExtendedOptions
+                        id={tool.id}
+                        options={options}
+                        change={setOptions}
+                      />
+                    </>
+                  )}
+                  {isMedia && (
+                    <p className="warning">
+                      The media engine downloads ~32 MB on first use. Processing
+                      can take minutes and uses significant memory. Keep this
+                      tab open. Desktop browsers are recommended.
+                    </p>
+                  )}
+                  {tool.id === 'video-compressor' && (
+                    <div className="options">
+                      <label>
+                        Maximum width
+                        <select
+                          value={options.videoWidth}
+                          onChange={(event) =>
+                            setOptions({
+                              ...options,
+                              videoWidth: Number(event.target.value),
+                            })
+                          }
+                        >
+                          <option value="1920">1920 px</option>
+                          <option value="1280">1280 px</option>
+                          <option value="854">854 px</option>
+                        </select>
+                      </label>
+                      <label>
+                        Compression
+                        <select
+                          value={options.crf}
+                          onChange={(event) =>
+                            setOptions({
+                              ...options,
+                              crf: Number(event.target.value),
+                            })
+                          }
+                        >
+                          <option value="23">Gentle (better quality)</option>
+                          <option value="28">Balanced</option>
+                          <option value="34">Strong (smaller file)</option>
+                        </select>
+                      </label>
+                    </div>
+                  )}
+                </>
+              )}
+            </fieldset>
+          </details>
+        )}
+        {isQR && (
+          <Suspense fallback={<p role="status">Loading QR editor...</p>}>
+            <QREditor result={setResult} changed={clearResult} />
+          </Suspense>
+        )}
+        {editing && files.length > 0 && (
+          <Suspense fallback={<p role="status">Loading local editor...</p>}>
+            {isImage ? (
+              <ImageEditor
+                open={openSource}
+                key={selectionVersion}
+                files={files}
+                options={options}
+                result={setResult}
+                changed={clearResult}
+              />
+            ) : (
+              <PDFEditor
+                open={openSource}
+                key={selectionVersion}
+                files={files}
+                result={setResult}
+                changed={clearResult}
+              />
+            )}
+          </Suspense>
+        )}
+        {error && (
+          <p role="alert" className="error">
+            {error}
+          </p>
+        )}
+        {!editing && (
+          <div className="run-row">
+            <button
+              className="primary-button"
+              onClick={run}
+              disabled={busy || (!tool.text && !files.length)}
+            >
+              {busy
+                ? 'Working...'
+                : isBackground
+                  ? 'Remove background'
+                  : tool.id === 'qr-code'
+                    ? 'Generate QR code'
+                    : tool.text
+                      ? 'Process text'
+                      : 'Process files'}
+              {!busy && <ArrowRight size={17} />}
+            </button>
+            {busy && (isMedia || isBackground) && (
               <button
                 className="secondary-button"
-                onClick={() =>
-                  download(
-                    new Blob([result], { type: 'text/plain;charset=utf-8' }),
-                    'result.txt',
-                  )
-                }
+                onClick={() => {
+                  cancelled.current = true;
+                  cancel.current?.();
+                }}
               >
-                <ArrowDownToLine size={16} /> Download text
+                Cancel
               </button>
-            </>
-          ) : (
-            <>
-              {isBackground && files[0] && (
-                <div className="background-previews">
-                  <figure>
-                    <figcaption>Original</figcaption>
-                    <ImagePreview blob={files[0]} name="Original image" />
-                  </figure>
-                  <figure>
-                    <figcaption>Background removed</figcaption>
-                    <ImagePreview
-                      blob={result[0].blob}
-                      name="Background removed image"
-                    />
-                  </figure>
-                </div>
-              )}
-              {((isImage && !isBackground) || tool.id === 'qr-code') &&
-                result.map((file, i) => (
-                  <ImagePreview
-                    key={i}
-                    blob={file.blob}
-                    name={
-                      tool.id === 'qr-code' ? 'Generated QR code' : file.name
-                    }
-                  />
-                ))}
-              {result.map((file, i) => (
-                <div className="result-file" key={i}>
-                  <div>
-                    <strong>{file.name}</strong>
-                    <small>
-                      {formatBytes(file.blob.size)}
-                      {file.originalSize !== undefined &&
-                        (file.blob.size < file.originalSize
-                          ? ` · ${Math.round((1 - file.blob.size / file.originalSize) * 100)}% smaller`
-                          : ' · not smaller than the original')}
-                    </small>
-                  </div>
-                  <button
-                    className="secondary-button"
-                    onClick={() => download(file.blob, file.name)}
-                    aria-label={`Download ${file.name}`}
-                  >
-                    <ArrowDownToLine size={16} /> Download
-                  </button>
-                </div>
-              ))}
-              {result.length > 1 && (
-                <button className="secondary-button" onClick={downloadAll}>
-                  Download all as ZIP
+            )}
+          </div>
+        )}
+        <p className="status" role="status" aria-live="polite">
+          {status}
+        </p>
+        {result !== null && (
+          <div className="results">
+            <h3>
+              <Check size={18} /> Ready to go
+            </h3>
+            {typeof result === 'string' ? (
+              <>
+                <pre>{result}</pre>
+                <button
+                  className="secondary-button"
+                  onClick={() =>
+                    download(
+                      new Blob([result], { type: 'text/plain;charset=utf-8' }),
+                      'result.txt',
+                    )
+                  }
+                >
+                  <ArrowDownToLine size={16} /> Download text
                 </button>
-              )}
-            </>
-          )}
-        </div>
-      )}
+              </>
+            ) : (
+              <>
+                {isBackground && files[0] && (
+                  <div className="background-previews">
+                    <figure>
+                      <figcaption>Original</figcaption>
+                      <ImagePreview blob={files[0]} name="Original image" />
+                    </figure>
+                    <figure>
+                      <figcaption>Background removed</figcaption>
+                      <ImagePreview
+                        blob={result[0].blob}
+                        name="Background removed image"
+                      />
+                    </figure>
+                  </div>
+                )}
+                {((isImage && !isBackground) || tool.id === 'qr-code') &&
+                  result.map((file, i) => (
+                    <ImagePreview
+                      key={i}
+                      blob={file.blob}
+                      name={
+                        tool.id === 'qr-code' ? 'Generated QR code' : file.name
+                      }
+                    />
+                  ))}
+                {result.map((file, i) => (
+                  <div className="result-file" key={i}>
+                    <div>
+                      <strong>{file.name}</strong>
+                      <small>
+                        {formatBytes(file.blob.size)}
+                        {file.originalSize !== undefined &&
+                          (file.blob.size < file.originalSize
+                            ? ` · ${Math.round((1 - file.blob.size / file.originalSize) * 100)}% smaller`
+                            : ' · not smaller than the original')}
+                      </small>
+                    </div>
+                    <button
+                      className="secondary-button"
+                      onClick={() => download(file.blob, file.name)}
+                      aria-label={`Download ${file.name}`}
+                    >
+                      <ArrowDownToLine size={16} /> Download
+                    </button>
+                  </div>
+                ))}
+                {result.length > 1 && (
+                  <button className="secondary-button" onClick={downloadAll}>
+                    Download all as ZIP
+                  </button>
+                )}
+              </>
+            )}
+          </div>
+        )}
+      </div>
     </dialog>
   );
 }

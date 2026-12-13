@@ -88,7 +88,17 @@ if (
   }
   const npm = process.env.npm_execpath;
   if (!npm) throw new Error('Run this builder through npm run build:audio.');
-  run(process.execPath, [npm, 'ci', '--ignore-scripts', '--no-fund'], source);
+  run(
+    process.execPath,
+    [
+      npm,
+      'ci',
+      '--ignore-scripts',
+      '--no-fund',
+      '--registry=https://registry.npmjs.org',
+    ],
+    source,
+  );
   run(process.execPath, [npm, 'run', 'build'], source);
   await mkdir(destination, { recursive: true });
   await cp(resolve(source, 'dist'), destination, { recursive: true });
@@ -119,7 +129,9 @@ and their Rust sources. Changes remove Puter/analytics scripts and the
 origin-wide service-worker cleanup, add source/license links and local-only
 browser wording, and update undici/ws test dependencies.
 Cloud and online AI are unavailable.
-Build with Node.js 24: npm ci --ignore-scripts; npm run build.
+Build with Node.js 24:
+npm ci --ignore-scripts --registry=https://registry.npmjs.org
+npm run build
 Serve dist/ using any static web server. Pocket Tools additionally serves
 this source.zip and LICENSE.txt next to index.html, and injects the
 same-origin CSP below. No backend or cross-origin isolation is required.

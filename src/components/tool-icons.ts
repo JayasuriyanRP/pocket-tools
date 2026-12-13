@@ -13,9 +13,11 @@ import {
   Link,
   Maximize,
   Minimize2,
+  PencilRuler,
   Percent,
   QrCode,
   Receipt,
+  Ruler,
   RotateCw,
   Split,
   Sparkles,
@@ -28,6 +30,8 @@ import type { LucideIcon } from 'lucide-react';
 
 export const icons: Record<string, LucideIcon> = {
   calc: Calculator,
+  ruler: Ruler,
+  drafting: PencilRuler,
   landmark: Landmark,
   percent: Percent,
   receipt: Receipt,

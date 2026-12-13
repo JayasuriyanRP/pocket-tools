@@ -1,0 +1,17 @@
+.embed-dialog {
+  width: min(1200px, calc(100vw - 24px));
+  height: min(860px, calc(100vh - 24px));
+  display: flex;
+  flex-direction: column;
+}
+.embed-note {
+  margin: 8px 20px;
+}
+.embed-frame {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  border: 0;
+  border-top: 1px solid var(--border, #ccc);
+  background: #fff;
+}

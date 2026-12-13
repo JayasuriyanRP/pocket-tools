@@ -10,8 +10,28 @@ export const categories = [
   'Text & code',
   'Files',
   'Finance',
+  'Workshop',
 ];
 export const tools: Tool[] = [
+  {
+    id: 'woodworking-shop',
+    name: 'Cabinet planner & cut list',
+    category: 'Workshop',
+    icon: 'ruler',
+    description:
+      'Plan cabinets and optimise sheet cut lists with CNC export (WoodworkingShop).',
+    tag: 'External',
+    embed: 'https://rajwanyair.github.io/WoodworkingShop/',
+  },
+  {
+    id: 'cadcraft',
+    name: 'CADCraft',
+    category: 'Workshop',
+    icon: 'drafting',
+    description: 'Open-source 2D CAD and drafting that runs in the browser.',
+    tag: 'External',
+    embed: 'https://getartcraft.com/apps/cadcraft',
+  },
   {
     id: 'image-editor',
     name: 'Image Editor',

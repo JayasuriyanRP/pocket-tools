@@ -8,4 +8,5 @@ export interface Tool {
   accept?: string;
   multiple?: boolean;
   text?: boolean;
+  embed?: string;
 }

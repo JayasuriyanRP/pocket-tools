@@ -13,6 +13,7 @@ import {
   Heart,
   Image,
   IndianRupee,
+  Ruler,
   Layers,
   Menu,
   ShieldCheck,
@@ -45,6 +46,7 @@ const categoryIcons = [
   Braces,
   Archive,
   IndianRupee,
+  Ruler,
 ];
 
 function pageFromHash(): PageView {
